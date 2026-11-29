@@ -1,0 +1,90 @@
+/* Hallmark · theme: custom by request · hero: full-screen video, centred serif headline · copy: verbatim · surface: absolute · posture: atmospheric */
+/* Hallmark · pre-emit critique: P4 H5 E4 S3 R5 V4 · weakest: S; preserve GourmetTable navigation and the live reservation form under the supplied hero. */
+/* Brief overrides: the four font roles, purple palette and italic “and” are explicitly requested. */
+:root {
+  --hero-primary: #7b39fc;
+  --hero-primary-hover: #894bff;
+  --hero-secondary: #2b2344;
+  --hero-secondary-hover: #3c315d;
+  --hero-white: #ffffff;
+  --hero-off-white: #f6f7f9;
+  --hero-button-white: #fafafa;
+  --hero-ink: #171717;
+  --hero-border: #d4d4d4;
+  --hero-menu: #000000;
+  --hero-copy: rgba(255, 255, 255, 0.7);
+  --hero-shadow: rgba(26, 9, 57, 0.18);
+  --font-hero-ui: 'Manrope', sans-serif;
+  --font-hero-action: 'Cabin', sans-serif;
+  --font-hero-display: 'Instrument Serif', Georgia, serif;
+  --font-hero-body: 'Inter', sans-serif;
+}
+
+html, body { overflow-x: clip; }
+
+.booking-hero {
+  min-height: 100svh;
+  color: var(--hero-white);
+  background: var(--hero-secondary) url('/hero-poster.jpg') center / cover no-repeat;
+}
+
+.hero-video { opacity: 1; object-position: center; }
+.hero-content { padding-top: clamp(10rem, 22svh, 15rem); padding-bottom: 7rem; }
+.hero-title { font-family: var(--font-hero-display); font-weight: 400; letter-spacing: -0.025em; overflow-wrap: break-word; text-wrap: balance; font-synthesis: none; }
+.hero-description { color: var(--hero-copy); font-family: var(--font-hero-body); text-wrap: pretty; }
+.hero-nav { color: var(--hero-white); font-family: var(--font-hero-ui); }
+.app-navbar { background: var(--hero-secondary); }
+.hero-nav-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; transition: opacity 150ms ease; }
+.hero-nav-link:hover { opacity: 0.8; }
+.hero-nav-link.nav-active { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+.workspace-caption { font-size: 13px; color: var(--hero-copy); }
+.workspace-tabs .hero-nav-link { padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+.workspace-tabs .nav-active { background: var(--hero-primary); text-decoration: none; }
+.hero-account summary::-webkit-details-marker { display: none; }
+.hero-account-trigger:hover { background: var(--hero-secondary-hover); }
+.hero-services summary::-webkit-details-marker { display: none; }
+.hero-services[open] summary svg { transform: rotate(180deg); }
+.hero-dropdown { color: var(--hero-white); background: var(--hero-secondary); box-shadow: 0 12px 32px var(--hero-shadow); }
+.hero-dropdown-link { display: flex; align-items: center; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 14px; }
+.hero-dropdown-link:hover { background: var(--hero-secondary-hover); }
+.hero-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px; padding: 0.625rem 1.125rem; font-size: 14px; font-weight: 600; transition: background-color 150ms ease, transform 150ms ease; }
+.hero-button:hover { transform: translateY(-1px); }
+.hero-button:active { transform: translateY(1px); }
+.hero-button-primary { color: var(--hero-button-white); background: var(--hero-primary); box-shadow: 0 2px 4px var(--hero-shadow); }
+.hero-button-primary:hover { background: var(--hero-primary-hover); }
+.hero-button-secondary { color: var(--hero-off-white); background: var(--hero-secondary); }
+.hero-button-secondary:hover { background: var(--hero-secondary-hover); }
+.hero-button-white { color: var(--hero-ink); background: var(--hero-white); border: 1px solid var(--hero-border); }
+.hero-button-white:hover { background: var(--hero-off-white); }
+.hero-actions .hero-button { min-height: 50px; padding: 0.875rem 1.5rem; border-radius: 10px; font: 500 16px var(--font-hero-action); }
+.hero-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; color: var(--hero-white); transition: background-color 150ms ease; }
+.hero-icon-button:hover { background: var(--hero-secondary-hover); }
+.hero-playback { background: var(--hero-secondary); color: var(--hero-white); }
+.hero-unread { position: absolute; top: 2px; right: 0; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--hero-primary); font-size: 10px; }
+.hero-mobile-menu { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--hero-menu); color: var(--hero-white); font-family: var(--font-hero-ui); overflow-y: auto; overscroll-behavior: contain; }
+.hero-mobile-menu::backdrop { background: var(--hero-menu); }
+.hero-mobile-link { display: flex; align-items: center; min-height: 44px; padding: 0.5rem 0; font-size: 18px; transition: opacity 150ms ease; }
+.hero-mobile-link:hover { opacity: 0.8; }
+.hero-mobile-services { padding: 0.5rem 1rem; border-radius: 10px; background: var(--hero-secondary); color: var(--hero-white); }
+.hero-mobile-services .hero-mobile-link { font-size: 15px; }
+.hero-nav :focus-visible, .booking-hero :focus-visible, .hero-mobile-menu :focus-visible { outline: 2px solid var(--hero-white); outline-offset: 5px; }
+.hero-nav ::selection, .booking-hero ::selection { background: var(--hero-primary); color: var(--hero-white); }
+.hero-content [data-enter] { animation: hero-enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero-button:disabled, .hero-icon-button:disabled { cursor: not-allowed; opacity: 0.5; transform: none; }
+@keyframes hero-enter { from { opacity: 0.5; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (min-width: 1024px) {
+  .hero-menu-toggle { display: none; }
+}
+
+@media (max-width: 639px) {
+  .hero-content { padding-top: 9.5rem; padding-bottom: 6rem; }
+  .hero-title { font-size: clamp(46px, 12.3vw, 64px); }
+  .hero-description { font-size: 18px; line-height: 1.65; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-content [data-enter] { animation: none; }
+  .hero-button, .hero-nav-link, .hero-icon-button, .hero-mobile-link, .hero-services summary svg { transition: none; }
+  .hero-button:hover, .hero-button:active { transform: none; }
+}

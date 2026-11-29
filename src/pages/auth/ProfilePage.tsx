@@ -23,12 +23,12 @@ export const ProfilePage: React.FC = () => {
     try {
       const updated = await authApi.updateMe({
         fullName,
-        phone: phone || undefined,
+        phone: phone.trim(),
       });
       updateUser(updated);
-      toast.success('Cập nhật hồ sơ thành công!');
+      toast.success("Profile updated.");
     } catch (err: any) {
-      toast.error(err.message || 'Không thể cập nhật hồ sơ.');
+      toast.error(err.message || "We couldn’t update your profile. Please try again.");
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -37,11 +37,11 @@ export const ProfilePage: React.FC = () => {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
-      toast.error('Mật khẩu mới phải có tối thiểu 8 ký tự.');
+      toast.error("Your new password must be at least 8 characters.");
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      toast.error('Mật khẩu mới không trùng khớp.');
+      toast.error("The new passwords don’t match.");
       return;
     }
 
@@ -51,52 +51,52 @@ export const ProfilePage: React.FC = () => {
         currentPassword,
         newPassword,
       });
-      toast.success('Đổi mật khẩu thành công!');
+      toast.success("Password updated.");
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
     } catch (err: any) {
-      toast.error(err.message || 'Mật khẩu hiện tại không đúng.');
+      toast.error(err.message || "Your current password is incorrect.");
     } finally {
       setIsChangingPassword(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Hồ sơ cá nhân & Tài khoản</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Quản lý thông tin tài khoản và bảo mật mật khẩu
+    <div className="site-container app-content space-y-8">
+      <div className="app-page-header">
+        <h1 className="app-page-title">Your account</h1>
+        <p className="text-sm text-ink-500 mt-1">
+          Manage your contact details and account security.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left card: User overview badge */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4 text-center flex flex-col items-center">
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg shadow-blue-500/25">
+        <div className="app-panel p-6 space-y-4 text-center flex flex-col items-center h-fit">
+          <div className="w-20 h-20 rounded-2xl bg-brand-600 flex items-center justify-center text-white text-3xl font-semibold">
             {user?.fullName?.charAt(0) || <User className="w-10 h-10" />}
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-lg">{user?.fullName}</h3>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">{user?.email}</p>
+            <h2 className="app-section-title">{user?.fullName}</h2>
+            <p className="app-meta mt-1 break-all">{user?.email}</p>
           </div>
 
-          <div className="w-full pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Vai trò hệ thống</span>
-            <span className="font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-              {user?.role}
+          <div className="w-full pt-4 border-t border-ink-100 flex items-center justify-between text-sm">
+            <span className="text-ink-500">Account role</span>
+            <span className="font-semibold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+              {user?.role === 'MANAGER' ? 'Manager' : user?.role === 'STAFF' ? 'Staff' : 'Customer'}
             </span>
           </div>
 
-          <div className="w-full flex items-center justify-between text-xs">
-            <span className="text-slate-500">Trạng thái</span>
+          <div className="w-full flex items-center justify-between text-sm">
+            <span className="text-ink-500">Status</span>
             <span className="font-semibold text-emerald-600 flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" /> Đang hoạt động
+              Active
             </span>
           </div>
 
-          <div className="w-full flex items-center justify-between text-xs font-mono text-slate-400 truncate">
+          <div className="w-full flex items-center justify-between text-sm text-ink-500 truncate">
             <span>User ID:</span>
             <span className="truncate max-w-[120px]" title={user?.id}>
               {user?.id}
@@ -105,50 +105,55 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Right side: Forms */}
-        <div className="md:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-6">
           {/* Edit profile form */}
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+          <div className="app-panel p-6 sm:p-8">
             <div className="flex items-center gap-2 mb-6">
-              <User className="w-5 h-5 text-blue-600" />
-              <h3 className="font-bold text-slate-900 text-base">Thông tin liên lạc</h3>
+              <User className="w-5 h-5 text-brand-600" />
+              <h2 className="app-section-title">Contact details</h2>
             </div>
 
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Họ và tên
+                <label htmlFor="profile-name" className="app-label block mb-2">
+                  Full name
                 </label>
                 <input
+                  id="profile-name"
+                  autoComplete="name"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                  className="app-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Số điện thoại
+                <label htmlFor="profile-phone" className="app-label block mb-2">
+                  Phone number
                 </label>
                 <input
+                  id="profile-phone"
+                  autoComplete="tel"
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0901234567"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                  className="app-input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Email (Không thể thay đổi)
+                <label htmlFor="profile-email" className="app-label block mb-2">
+                  Email address (read-only)
                 </label>
                 <input
+                  id="profile-email"
                   type="email"
                   value={user?.email || ''}
                   disabled
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 text-sm font-medium cursor-not-allowed"
+                  className="app-input cursor-not-allowed"
                 />
               </div>
 
@@ -156,14 +161,14 @@ export const ProfilePage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isUpdatingProfile}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition shadow-xs disabled:opacity-50"
+                  className="site-button site-button-primary"
                 >
                   {isUpdatingProfile ? (
                     <LoadingSpinner size="sm" />
                   ) : (
                     <>
                       <Save className="w-4 h-4" />
-                      Lưu thay đổi
+                      Save changes
                     </>
                   )}
                 </button>
@@ -172,53 +177,59 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           {/* Change password form */}
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+          <div className="app-panel p-6 sm:p-8">
             <div className="flex items-center gap-2 mb-6">
-              <KeyRound className="w-5 h-5 text-blue-600" />
-              <h3 className="font-bold text-slate-900 text-base">Đổi mật khẩu</h3>
+              <KeyRound className="w-5 h-5 text-brand-600" />
+              <h2 className="app-section-title">Change password</h2>
             </div>
 
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Mật khẩu hiện tại
+                <label htmlFor="profile-current-password" className="app-label block mb-2">
+                  Current password
                 </label>
                 <input
+                  id="profile-current-password"
+                  autoComplete="current-password"
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   required
                   placeholder="••••••••"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                  className="app-input"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Mật khẩu mới (≥8 ký tự)
+                  <label htmlFor="profile-new-password" className="app-label block mb-2">
+                    New password (at least 8 characters)
                   </label>
                   <input
+                    id="profile-new-password"
+                    autoComplete="new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
                     placeholder="••••••••"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                    className="app-input"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Xác nhận mật khẩu mới
+                  <label htmlFor="profile-confirm-password" className="app-label block mb-2">
+                    Confirm new password
                   </label>
                   <input
+                    id="profile-confirm-password"
+                    autoComplete="new-password"
                     type="password"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     required
                     placeholder="••••••••"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                    className="app-input"
                   />
                 </div>
               </div>
@@ -227,14 +238,14 @@ export const ProfilePage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isChangingPassword}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition shadow-xs disabled:opacity-50"
+                  className="site-button site-button-primary"
                 >
                   {isChangingPassword ? (
                     <LoadingSpinner size="sm" />
                   ) : (
                     <>
                       <Lock className="w-4 h-4" />
-                      Cập nhật mật khẩu
+                      Update password
                     </>
                   )}
                 </button>

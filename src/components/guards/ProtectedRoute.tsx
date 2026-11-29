@@ -8,7 +8,7 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
   const location = useLocation();
 
   if (isLoading) {
-    return <LoadingSpinner size="lg" label="Đang xác thực tài khoản..." className="min-h-[60vh]" />;
+    return <LoadingSpinner size="lg" label="Checking your session…" className="min-h-[60vh]" />;
   }
 
   if (!isAuthenticated) {

@@ -1,3 +1,4 @@
+import { formatSeats } from '../../utils/format.ts';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { operationsApi } from '../../api/operations';
@@ -6,15 +7,12 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
 import type { Table, Area } from '../../types';
 import {
-  Grid3X3,
   Plus,
   Users,
   Edit2,
   Lock,
   Unlock,
-  RotateCw,
   Layers,
-  ShieldAlert,
 } from 'lucide-react';
 
 export const TablesManagementPage: React.FC = () => {
@@ -64,7 +62,7 @@ export const TablesManagementPage: React.FC = () => {
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTableId.trim() || !newTableAreaId) {
-      toast.warning('Vui lòng điền đủ mã bàn và khu vực');
+      toast.warning("Enter a table ID and choose a dining area.");
       return;
     }
 
@@ -76,14 +74,14 @@ export const TablesManagementPage: React.FC = () => {
         areaId: newTableAreaId,
         capacity: newTableCapacity,
       });
-      toast.success(`Tạo bàn ${newTableId.toUpperCase()} thành công!`);
+      toast.success(`Created table ${newTableId.toUpperCase()} successfully.`);
       setIsAddModalOpen(false);
       setNewTableId('');
       setNewTableName('');
       setNewTableCapacity(4);
       fetchData();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể tạo bàn mới');
+      toast.error(err.message || "We couldn’t create the table. Please try again.");
     } finally {
       setIsSubmittingAdd(false);
     }
@@ -109,11 +107,11 @@ export const TablesManagementPage: React.FC = () => {
         areaId: editAreaId,
         active: editActive,
       });
-      toast.success(`Cập nhật thông tin bàn ${editingTable.id} thành công!`);
+      toast.success(`Updated table ${editingTable.id} successfully.`);
       setEditingTable(null);
       fetchData();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể cập nhật bàn');
+      toast.error(err.message || "We couldn’t update the table. Please try again.");
     } finally {
       setIsSubmittingEdit(false);
     }
@@ -122,10 +120,10 @@ export const TablesManagementPage: React.FC = () => {
   const handleToggleLock = async (table: Table) => {
     try {
       await operationsApi.updateTable(table.id, { active: !table.active });
-      toast.success(`Đã ${table.active ? 'khóa' : 'mở khóa'} bàn ${table.id}`);
+      toast.success(`Table ${table.id} ${table.active ? 'deactivated' : 'reactivated'}.`);
       fetchData();
     } catch (err: any) {
-      toast.error(err.message || 'Lỗi khi thay đổi trạng thái bàn');
+      toast.error(err.message || "We couldn’t change the table’s availability. Please try again.");
     }
   };
 
@@ -134,97 +132,90 @@ export const TablesManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-            Quản trị không gian
-          </span>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mt-1">
-            Quản lý Bàn ăn (Dining Tables)
+          <h1 className="app-page-title">
+            Tables
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Thiết lập mã bàn, sức chứa khách, khu vực phục vụ và trạng thái khóa
+          <p className="app-meta mt-2">
+            Manage table IDs, seating capacity, dining areas, and availability.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/manager/areas"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-semibold hover:bg-gray-50 transition"
+            className="site-button site-button-secondary"
           >
-            <Layers className="w-4 h-4 text-gray-500" />
-            Quản lý Khu vực
+            <Layers className="w-4 h-4 text-ink-500" />
+            Manage dining areas
           </Link>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
+            className="site-button site-button-primary"
           >
             <Plus className="w-4 h-4" />
-            Thêm bàn mới
+            Add table
           </button>
         </div>
       </div>
 
       {/* Tables Grid */}
       {isLoading ? (
-        <LoadingSpinner size="lg" label="Đang tải danh sách bàn..." className="py-20" />
+        <LoadingSpinner size="lg" label="Loading tables…" className="py-20" />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {tables.map((table) => (
             <div
               key={table.id}
-              className={`bg-white rounded-3xl p-6 border shadow-xs transition flex flex-col justify-between ${
+              className={`app-panel p-6 flex flex-col justify-between ${
                 table.active
-                  ? 'border-gray-200/80 hover:shadow-md'
-                  : 'border-rose-200 bg-rose-50/20 opacity-80'
+                  ? 'border-ink-200'
+                  : 'border-rose-200 bg-rose-50/20'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800">
+                  <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-ink-100 text-ink-800">
                     {table.id}
                   </span>
                   <button
                     onClick={() => handleToggleLock(table)}
-                    className={`p-1.5 rounded-lg text-xs font-medium transition ${
-                      table.active
-                        ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                        : 'text-rose-700 bg-rose-50 hover:bg-rose-100'
-                    }`}
-                    title={table.active ? 'Khóa bàn này' : 'Mở khóa bàn này'}
+                    className="site-button site-button-secondary site-button-compact"
+                    title={table.active ? "Deactivate this table" : "Reactivate this table"}
                   >
                     {table.active ? (
                       <span className="flex items-center gap-1">
-                        <Unlock className="w-3.5 h-3.5" /> Mở
+                        <Unlock className="w-3.5 h-3.5" /> Active
                       </span>
                     ) : (
                       <span className="flex items-center gap-1">
-                        <Lock className="w-3.5 h-3.5" /> Khóa
+                        <Lock className="w-3.5 h-3.5" /> Inactive
                       </span>
                     )}
                   </button>
                 </div>
 
-                <h3 className="font-bold text-gray-900 text-base">{table.name || table.id}</h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Khu vực: <strong className="text-gray-700">{getAreaName(table.areaId)}</strong>
+                <h3 className="app-section-title text-ink-900">{table.name || table.id}</h3>
+                <p className="text-sm text-ink-500 mt-0.5">
+                  Dining area: <strong className="text-ink-700">{getAreaName(table.areaId)}</strong>
                 </p>
 
-                <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
+                <div className="mt-4 pt-3 border-t border-ink-100 flex items-center justify-between text-sm text-ink-600">
                   <span className="flex items-center gap-1 font-semibold">
-                    <Users className="w-4 h-4 text-blue-600" /> Sức chứa: {table.capacity} người
+                    <Users className="w-4 h-4 text-brand-600" /> Capacity: {formatSeats(table.capacity)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-gray-100 flex items-center justify-end">
+              <div className="mt-5 pt-3 border-t border-ink-100 flex items-center justify-end">
                 <button
                   onClick={() => openEditModal(table)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-blue-600 transition"
+                  className="site-button site-button-secondary"
                 >
-                  <Edit2 className="w-3.5 h-3.5" /> Sửa thông tin
+                  <Edit2 className="w-3.5 h-3.5" /> Edit details
                 </button>
               </div>
             </div>
@@ -236,84 +227,88 @@ export const TablesManagementPage: React.FC = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Thêm bàn mới"
-        description="Định nghĩa bàn ăn mới cho nhà hàng (sử dụng trong quy trình duyệt chỗ)."
+        title="Add table"
+        description="Add a table that staff can assign when confirming a reservation."
       >
         <form onSubmit={handleCreateTable} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Mã bàn (ID duy nhất) <span className="text-rose-600">*</span>
+            <label htmlFor="new-table-id" className="app-label block text-ink-700 mb-1.5">
+              Unique table ID <span className="text-rose-600">*</span>
             </label>
             <input
+              id="new-table-id"
               type="text"
               value={newTableId}
               onChange={(e) => setNewTableId(e.target.value)}
               required
-              placeholder="Ví dụ: T05, VIP01..."
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono uppercase"
+              placeholder="For example: T05, VIP01"
+              className="app-input w-full"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Tên gọi hiển thị
+            <label htmlFor="new-table-name" className="app-label block text-ink-700 mb-1.5">
+              Display name
             </label>
             <input
+              id="new-table-name"
               type="text"
               value={newTableName}
               onChange={(e) => setNewTableName(e.target.value)}
-              placeholder="Ví dụ: Bàn 5 cạnh cửa sổ"
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="For example: Window table 5"
+              className="app-input w-full"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Khu vực bố trí <span className="text-rose-600">*</span>
+            <label htmlFor="new-table-area-id" className="app-label block text-ink-700 mb-1.5">
+              Dining area <span className="text-rose-600">*</span>
             </label>
             <select
+              id="new-table-area-id"
               value={newTableAreaId}
               onChange={(e) => setNewTableAreaId(e.target.value)}
               required
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="app-input w-full"
             >
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} (Mã: {a.id})
+                  {a.name} (ID: {a.id})
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Sức chứa tối đa (người) <span className="text-rose-600">*</span>
+            <label htmlFor="new-table-capacity" className="app-label block text-ink-700 mb-1.5">
+              Seating capacity <span className="text-rose-600">*</span>
             </label>
             <input
+              id="new-table-capacity"
               type="number"
               min="1"
               max="20"
               value={newTableCapacity}
               onChange={(e) => setNewTableCapacity(Number(e.target.value))}
               required
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="app-input w-full"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              className="site-button site-button-secondary"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmittingAdd}
-              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+              className="site-button site-button-primary disabled:opacity-50"
             >
-              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : 'Tạo bàn'}
+              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : "Create table"}
             </button>
           </div>
         </form>
@@ -324,29 +319,31 @@ export const TablesManagementPage: React.FC = () => {
         <Modal
           isOpen={true}
           onClose={() => setEditingTable(null)}
-          title={`Sửa bàn ${editingTable.id}`}
+          title={`Edit table ${editingTable.id}`}
         >
           <form onSubmit={handleUpdateTable} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Tên hiển thị
+              <label htmlFor="edit-name" className="app-label block text-ink-700 mb-1.5">
+                Display name
               </label>
               <input
+                id="edit-name"
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="app-input w-full"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Khu vực
+              <label htmlFor="edit-area-id" className="app-label block text-ink-700 mb-1.5">
+                Dining areas
               </label>
               <select
+                id="edit-area-id"
                 value={editAreaId}
                 onChange={(e) => setEditAreaId(e.target.value)}
-                className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="app-input w-full"
               >
                 {areas.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -357,16 +354,17 @@ export const TablesManagementPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Sức chứa (người)
+              <label htmlFor="edit-capacity" className="app-label block text-ink-700 mb-1.5">
+                Seating capacity
               </label>
               <input
+                id="edit-capacity"
                 type="number"
                 min="1"
                 max="20"
                 value={editCapacity}
                 onChange={(e) => setEditCapacity(Number(e.target.value))}
-                className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="app-input w-full"
               />
             </div>
 
@@ -376,27 +374,27 @@ export const TablesManagementPage: React.FC = () => {
                 id="editActive"
                 checked={editActive}
                 onChange={(e) => setEditActive(e.target.checked)}
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-ink-300 text-brand-600 focus:ring-brand-500"
               />
-              <label htmlFor="editActive" className="text-sm font-medium text-gray-700">
-                Cho phép hoạt động (Active)
+              <label htmlFor="editActive" className="app-label text-ink-700">
+                Available for service
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingTable(null)}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+                className="site-button site-button-secondary"
               >
-                Hủy
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmittingEdit}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                className="site-button site-button-primary disabled:opacity-50"
               >
-                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : 'Lưu cập nhật'}
+                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : "Save changes"}
               </button>
             </div>
           </form>

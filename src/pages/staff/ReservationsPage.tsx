@@ -1,5 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { formatGuests, reservationActionLabel } from '../../utils/format.ts';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ReservationTablePlan, type DiningCatalog } from '../../components/staff/ReservationTablePlan';
+import { LoadError } from '../../components/ui/LoadError';
+import { TableAssignmentPicker } from '../../components/staff/TableAssignmentPicker';
 import { operationsApi } from '../../api/operations';
 import { trackingApi } from '../../api/tracking';
 import { toast } from '../../stores/toastStore';
@@ -11,8 +15,6 @@ import { TimelineView } from '../../components/ui/TimelineView';
 import { Pagination } from '../../components/ui/Pagination';
 import type {
   Reservation,
-  Table,
-  Area,
   BookingState,
   TransitionAction,
   Timeline,
@@ -20,55 +22,57 @@ import type {
 } from '../../types';
 import {
   Calendar,
-  Clock,
   Users,
-  Utensils,
-  CheckCircle,
-  XCircle,
-  UserCheck,
   AlertOctagon,
   Eye,
   RotateCw,
-  Search,
-  Filter,
-  ShieldAlert,
   ArrowRight,
   ClipboardList,
   LayoutGrid,
   List,
-  Check,
-  MapPin,
-  Sparkles,
-  AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
 
 export const ReservationsPage: React.FC = () => {
   const today = new Date().toISOString().split('T')[0];
 
-  const [date, setDate] = useState<string>(today);
-  const [slotFilter, setSlotFilter] = useState<string>('lunch');
-  const [stateFilter, setStateFilter] = useState<string>('all');
-  const [page, setPage] = useState<number>(1);
-  const [viewMode, setViewMode] = useState<'list' | 'floorplan'>('list');
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('date') || '') ? searchParams.get('date')! : today;
+  const slotFilter = ['lunch', 'dinner', 'all'].includes(searchParams.get('slot') || '') ? searchParams.get('slot')! : 'lunch';
+  const requestedState = searchParams.get('state') || 'all';
+  const stateFilter = Object.hasOwn(STATE_CONFIG, requestedState) ? requestedState : 'all';
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const viewMode: 'list' | 'floorplan' = searchParams.get('view') === 'floorplan' ? 'floorplan' : 'list';
+  const updateFilters = (changes: Record<string, string | number>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) next.set(key, String(value));
+    if (next.get('page') === '1') next.delete('page');
+    if (next.get('state') === 'all') next.delete('state');
+    if (next.get('view') === 'list') next.delete('view');
+    setSearchParams(next, { replace: true });
+  };
+  const setDate = (value: string) => updateFilters({ date: value || today, page: 1 });
+  const setSlotFilter = (value: string) => updateFilters({ slot: value, page: 1 });
+  const setStateFilter = (value: string) => updateFilters({ state: value, page: 1 });
+  const setPage = (value: number) => updateFilters({ page: value });
+  const setViewMode = (value: 'list' | 'floorplan') => updateFilters({ view: value });
 
-  const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [tables, setTables] = useState<Table[]>([]);
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [meta, setMeta] = useState<PageMeta>({
-    page: 1,
-    limit: 25,
-    total: 0,
-    totalPages: 1,
-  });
-
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [catalog, setCatalog] = useState<DiningCatalog | null>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const queryKey = [date, slotFilter, stateFilter, page, refreshVersion].join(':');
+  const [result, setResult] = useState<{ key: string; data: Reservation[]; meta?: PageMeta; error?: boolean } | null>(null);
+  const isLoading = result?.key !== queryKey;
+  const isRefreshing = isLoading;
+  const loadError = !isLoading && result?.error;
+  const reservations = !isLoading ? result?.data || [] : [];
+  const meta = result?.meta || { page, limit: 25, total: 0, totalPages: 1 };
 
   // Action Modal State
   const [activeReservation, setActiveReservation] = useState<Reservation | null>(null);
   const [currentAction, setCurrentAction] = useState<TransitionAction | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string>('');
+  const [tableChoiceVersion, setTableChoiceVersion] = useState(0);
   const [actionReason, setActionReason] = useState<string>('');
   const [isSubmittingAction, setIsSubmittingAction] = useState<boolean>(false);
   const [conflictError, setConflictError] = useState<string | null>(null);
@@ -78,53 +82,27 @@ export const ReservationsPage: React.FC = () => {
   const [activeTimeline, setActiveTimeline] = useState<Timeline | null>(null);
   const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false);
 
-  const fetchTablesAndAreas = async () => {
-    try {
-      const [tData, aData] = await Promise.all([
-        operationsApi.getTables(),
-        operationsApi.getAreas().catch(() => []),
-      ]);
-      setTables(tData);
-      setAreas(aData);
-    } catch {
-      // Ignore
-    }
-  };
-
-  const fetchReservations = async (showLoading = false) => {
-    if (showLoading) setIsLoading(true);
-    setIsRefreshing(true);
-    try {
-      const slotParam =
-        slotFilter === 'all'
-          ? undefined
-          : `${date}-${slotFilter}`;
-
-      const res = await operationsApi.getReservations({
-        date: date || undefined,
-        slotId: slotParam,
-        state: stateFilter === 'all' ? undefined : (stateFilter as BookingState),
-        page,
-        limit: 25,
-      });
-
-      setReservations(res.data);
-      setMeta(res.meta);
-    } catch {
-      setReservations([]);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTablesAndAreas();
+  const fetchTablesAndAreas = useCallback(() => {
+    setCatalog(null);
+    Promise.all([operationsApi.getTables(), operationsApi.getAreas()])
+      .then(([tables, areas]) => setCatalog({ tables, areas }))
+      .catch(() => setCatalog({ tables: [], areas: [], error: true }));
   }, []);
 
+  const fetchReservations = (_showLoading = false) => setRefreshVersion(value => value + 1);
+
   useEffect(() => {
-    fetchReservations(true);
-  }, [date, slotFilter, stateFilter, page]);
+    if (viewMode === 'floorplan') fetchTablesAndAreas();
+  }, [viewMode, fetchTablesAndAreas]);
+
+  useEffect(() => {
+    let live = true;
+    operationsApi.getReservations({ date, slotId: slotFilter === 'all' ? undefined : date + '-' + slotFilter,
+      state: stateFilter === 'all' ? undefined : stateFilter as BookingState, page, limit: 25 })
+      .then(response => { if (live) setResult({ key: queryKey, ...response }); })
+      .catch(() => { if (live) setResult({ key: queryKey, data: [], error: true }); });
+    return () => { live = false; };
+  }, [date, slotFilter, stateFilter, page, queryKey]);
 
   // Statistics calculation for the active slot/day
   const stats = {
@@ -143,30 +121,7 @@ export const ReservationsPage: React.FC = () => {
     setConflictError(null);
     setActionReason('');
 
-    // Pre-select suitable table if action is confirm
-    if (action === 'confirm') {
-      // Identify tables already allocated for this slot
-      const allocatedTableIds = reservations
-        .filter(
-          (item) =>
-            item.slotId === r.slotId &&
-            item.tableId &&
-            item.bookingId !== r.bookingId &&
-            ['CONFIRMED', 'CHECKED_IN', 'SEATED'].includes(item.state)
-        )
-        .map((item) => item.tableId);
-
-      const suitableTables = tables.filter(
-        (t) =>
-          t.active &&
-          t.capacity >= r.partySize &&
-          !allocatedTableIds.includes(t.id)
-      );
-
-      setSelectedTableId(suitableTables[0]?.id || '');
-    } else {
-      setSelectedTableId('');
-    }
+    setSelectedTableId('');
   };
 
   // Submit transition action
@@ -175,7 +130,7 @@ export const ReservationsPage: React.FC = () => {
     if (!activeReservation || !currentAction) return;
 
     if (currentAction === 'confirm' && !selectedTableId) {
-      toast.warning('Vui lòng chọn bàn phục vụ phù hợp');
+      toast.warning("Choose a suitable table.");
       return;
     }
 
@@ -183,7 +138,7 @@ export const ReservationsPage: React.FC = () => {
       (currentAction === 'reject' || currentAction === 'cancel') &&
       !actionReason.trim()
     ) {
-      toast.warning('Vui lòng nhập lý do bắt buộc');
+      toast.warning("Enter a reason to continue.");
       return;
     }
 
@@ -193,12 +148,12 @@ export const ReservationsPage: React.FC = () => {
     try {
       await operationsApi.executeAction(activeReservation.bookingId, currentAction, {
         expectedVersion: activeReservation.version,
-        tableId: currentAction === 'confirm' ? selectedTableId : undefined,
+        tableIds: currentAction === 'confirm' ? selectedTableId.split(',') : undefined,
         reason: actionReason.trim() || undefined,
       });
 
       toast.success(
-        `Thao tác ${currentAction.toUpperCase()} thành công trên đơn ${activeReservation.bookingId.slice(0, 8)}`
+        `Reservation ${activeReservation.bookingId.slice(0, 8)} updated.`
       );
 
       setActiveReservation(null);
@@ -206,17 +161,20 @@ export const ReservationsPage: React.FC = () => {
       fetchReservations(false);
     } catch (err: any) {
       const msg = err.message || '';
-      if (err.code === 'VERSION_CONFLICT' || msg.includes('Stale aggregateVersion') || msg.includes('VERSION_CONFLICT')) {
+      if (currentAction === 'confirm') { setSelectedTableId(''); setTableChoiceVersion(value => value + 1); }
+      if (['RESERVATION_VERSION_CONFLICT', 'VERSION_CONFLICT'].includes(err.code) || msg.includes('Stale aggregateVersion')) {
         setConflictError(
-          'Xung đột phiên bản (409 VERSION_CONFLICT): Đơn này vừa được cập nhật bởi thao tác khác. Đang tải lại dữ liệu...'
+          "This reservation was updated by someone else. Reloading the latest details…"
         );
+        setActiveReservation(null); setCurrentAction(null);
+        toast.warning('This reservation changed. Review its latest details before trying again.');
         fetchReservations(false);
       } else if (err.code === 'TABLE_CONFLICT' || msg.includes('Table already allocated') || msg.includes('TABLE_CONFLICT')) {
         setConflictError(
-          'Bàn đã được phân cho đơn khác trong cùng ca (409 TABLE_CONFLICT). Vui lòng chọn bàn khác.'
+          "That table is already assigned for this dining time. Please choose another."
         );
       } else {
-        setConflictError(msg || 'Thao tác thất bại.');
+        setConflictError(msg || "The action couldn’t be completed. Please try again.");
       }
     } finally {
       setIsSubmittingAction(false);
@@ -237,352 +195,227 @@ export const ReservationsPage: React.FC = () => {
     }
   };
 
-  // Helper to get area name
-  const getAreaName = (areaId: string) => {
-    return areas.find((a) => a.id === areaId)?.name || areaId;
-  };
-
-  // Check table status in currently active slot
-  const currentSlotId = `${date}-${slotFilter === 'all' ? 'lunch' : slotFilter}`;
-  const getTableOccupancy = (tableId: string) => {
-    return reservations.find(
-      (r) =>
-        r.tableId === tableId &&
-        ['CONFIRMED', 'CHECKED_IN', 'SEATED'].includes(r.state)
-    );
-  };
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header & Metrics Dashboard */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-            Điều Phối Vận Hành Lễ Tân
-          </span>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight mt-0.5">
-            Bảng Quản Lý Chỗ Ngồi & Bàn
+          <h1 className="app-page-title">
+            Reservations
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Theo dõi vòng đời State Machine, gán bàn không trùng lặp (Anti-Double Booking) và kiểm tra Audit Trail
+          <p className="app-meta mt-2">
+            Review requests, assign tables, and keep service moving.
           </p>
         </div>
 
         {/* View Switcher & Refresh */}
-        <div className="flex items-center gap-2 self-start md:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           {/* Switch View Mode */}
-          <div className="bg-gray-100 p-1 rounded-xl flex items-center border border-gray-200">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                viewMode === 'list'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
+              aria-pressed={viewMode === 'list'}
+              className={`site-button site-button-compact ${viewMode === 'list' ? 'site-button-primary' : 'site-button-secondary'}`}
             >
               <List className="w-3.5 h-3.5" />
-              Danh Sách
+              List
             </button>
             <button
               onClick={() => setViewMode('floorplan')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                viewMode === 'floorplan'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
+              aria-pressed={viewMode === 'floorplan'}
+              className={`site-button site-button-compact ${viewMode === 'floorplan' ? 'site-button-primary' : 'site-button-secondary'}`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              Sơ Đồ Bàn
+              Table plan
             </button>
           </div>
 
           <button
             onClick={() => fetchReservations(false)}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold shadow-2xs transition"
+            className="site-button site-button-secondary"
           >
             <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Làm mới
+            Refresh
           </button>
         </div>
       </div>
 
-      {/* SevenRooms / Toast Tables Style Operational Metrics Bar */}
+      {/* Reservation metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-            Tổng đơn ca
+        <div className="app-panel p-4">
+          <span className="app-label text-ink-500 block">
+            Reservations on this page
           </span>
-          <span className="text-2xl font-black text-gray-900 mt-1 block">
+          <span className="app-stat-value text-ink-900 mt-1 block">
             {stats.total}
           </span>
         </div>
 
-        <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block flex items-center justify-between">
-            <span>Cần duyệt</span>
-            {stats.requested > 0 && (
-              <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-            )}
+        <div className="app-panel p-4">
+          <span className="app-label text-brand-700 block">
+            <span>Pending confirmation</span>
           </span>
-          <span className="text-2xl font-black text-blue-900 mt-1 block">
+          <span className="app-stat-value text-brand-900 mt-1 block">
             {stats.requested}
           </span>
         </div>
 
-        <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
-            Đã xác nhận
+        <div className="app-panel p-4">
+          <span className="app-label text-brand-700 block">
+            Confirmed
           </span>
-          <span className="text-2xl font-black text-blue-900 mt-1 block">
+          <span className="app-stat-value text-brand-900 mt-1 block">
             {stats.confirmed}
           </span>
         </div>
 
-        <div className="bg-purple-50/70 p-4 rounded-2xl border border-purple-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
-            Đã Check-in
+        <div className="app-panel p-4">
+          <span className="app-label text-purple-700 block">
+            Checked in
           </span>
-          <span className="text-2xl font-black text-purple-900 mt-1 block">
+          <span className="app-stat-value text-purple-900 mt-1 block">
             {stats.checkedIn}
           </span>
         </div>
 
-        <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
-            Đang phục vụ
+        <div className="app-panel p-4">
+          <span className="app-label text-emerald-700 block">
+            Seated
           </span>
-          <span className="text-2xl font-black text-emerald-900 mt-1 block">
+          <span className="app-stat-value text-emerald-900 mt-1 block">
             {stats.seated}
           </span>
         </div>
 
-        <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
-            Hoàn tất
+        <div className="app-panel p-4">
+          <span className="app-label text-ink-500 block">
+            Complete
           </span>
-          <span className="text-2xl font-black text-gray-700 mt-1 block">
+          <span className="app-stat-value text-ink-700 mt-1 block">
             {stats.completed}
           </span>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white rounded-3xl p-5 border border-gray-200/80 shadow-2xs grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="app-panel p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-            1. Ngày phục vụ
+          <label htmlFor="reservation-date" className="app-label block text-ink-700 mb-1.5">
+            Dining date
           </label>
           <div className="relative">
-            <Calendar className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Calendar className="w-4 h-4 text-brand-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="reservation-date"
               type="date"
               value={date}
               onChange={(e) => {
                 setDate(e.target.value);
-                setPage(1);
               }}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+              className="app-input w-full pl-10"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-            2. Ca phục vụ
+          <label htmlFor="reservation-slot" className="app-label block text-ink-700 mb-1.5">
+            Dining time
           </label>
           <select
+            id="reservation-slot"
             value={slotFilter}
             onChange={(e) => {
               setSlotFilter(e.target.value);
-              setPage(1);
             }}
-            className="w-full px-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="app-input w-full"
           >
-            <option value="lunch">Ca trưa (lunch: 11:30 – 13:00)</option>
-            <option value="dinner">Ca tối (dinner: 18:00 – 19:30)</option>
-            <option value="all">Tất cả các ca</option>
+            <option value="lunch">Lunch (11:30–13:00)</option>
+            <option value="dinner">Dinner (18:00–19:30)</option>
+            <option value="all">All dining times</option>
           </select>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
-            3. Lọc theo trạng thái
+          <label htmlFor="reservation-status" className="app-label block text-ink-700 mb-1.5">
+            Status
           </label>
           <select
+            id="reservation-status"
             value={stateFilter}
             onChange={(e) => {
               setStateFilter(e.target.value);
-              setPage(1);
             }}
-            className="w-full px-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="app-input w-full"
           >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="REQUESTED">Chờ duyệt (REQUESTED)</option>
-            <option value="CONFIRMED">Đã xác nhận (CONFIRMED)</option>
-            <option value="CHECKED_IN">Đã check-in (CHECKED_IN)</option>
-            <option value="SEATED">Đang dùng bữa (SEATED)</option>
-            <option value="COMPLETED">Hoàn tất (COMPLETED)</option>
-            <option value="CANCELLED">Đã hủy (CANCELLED)</option>
-            <option value="REJECTED">Từ chối (REJECTED)</option>
-            <option value="NO_SHOW">Vắng mặt (NO_SHOW)</option>
+            <option value="all">All statuses</option>
+            <option value="REQUESTED">Pending confirmation</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CHECKED_IN">Checked in</option>
+            <option value="SEATED">Seated</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="REJECTED">Declined</option>
+            <option value="NO_SHOW">No-show</option>
           </select>
         </div>
       </div>
 
-      {/* VIEW 1: Visual Floor Plan Mode (Sơ đồ Bàn trực quan) */}
-      {viewMode === 'floorplan' && (
-        <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">
-                Sơ Đồ Mặt Bằng Bàn Ăn ({slotFilter === 'dinner' ? 'Ca Tối' : 'Ca Trưa'} • {date})
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Màu sắc phản ánh tình trạng đặt chỗ thực tế trong ca đang chọn
-              </p>
-            </div>
-
-            {/* Legend */}
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-emerald-500" />
-                <span>Bàn trống</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-blue-500" />
-                <span>Đã duyệt (CONFIRMED)</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-purple-500" />
-                <span>Khách đã đến (CHECKED_IN)</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-amber-500" />
-                <span>Đang ngồi (SEATED)</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Table Cards Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {tables.map((table) => {
-              const occ = getTableOccupancy(table.id);
-              let statusBg = 'bg-emerald-50 border-emerald-300 text-emerald-950';
-              let badgeColor = 'bg-emerald-600 text-white';
-              let statusText = 'Bàn Trống';
-
-              if (occ) {
-                if (occ.state === 'CONFIRMED') {
-                  statusBg = 'bg-blue-50 border-blue-300 text-blue-950';
-                  badgeColor = 'bg-blue-600 text-white';
-                  statusText = 'Đã Xác Nhận';
-                } else if (occ.state === 'CHECKED_IN') {
-                  statusBg = 'bg-purple-50 border-purple-300 text-purple-950';
-                  badgeColor = 'bg-purple-600 text-white';
-                  statusText = 'Đã Check-in';
-                } else if (occ.state === 'SEATED') {
-                  statusBg = 'bg-amber-50 border-amber-300 text-amber-950';
-                  badgeColor = 'bg-amber-600 text-white';
-                  statusText = 'Đang Phục Vụ';
-                }
-              }
-
-              return (
-                <div
-                  key={table.id}
-                  className={`p-4 rounded-2xl border-2 transition relative flex flex-col justify-between ${statusBg}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-mono text-sm font-black text-gray-900">
-                        {table.id}
-                      </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeColor}`}>
-                        {statusText}
-                      </span>
-                    </div>
-
-                    <div className="text-xs space-y-1">
-                      <div className="flex items-center gap-1 text-gray-600">
-                        <Users className="w-3.5 h-3.5" />
-                        <span>Sức chứa: <strong>{table.capacity} khách</strong></span>
-                      </div>
-                      <div className="text-[11px] text-gray-500">
-                        Khu: {getAreaName(table.area || table.areaId || '')}
-                      </div>
-                    </div>
-                  </div>
-
-                  {occ ? (
-                    <div className="mt-3 pt-3 border-t border-gray-200/60 text-[11px]">
-                      <div className="font-bold text-gray-900 truncate">
-                        Đơn: {occ.bookingId.slice(0, 8)}... ({occ.partySize} khách)
-                      </div>
-                      <div className="text-gray-500 truncate">
-                        {occ.contactPhone || occ.email}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-3 pt-3 border-t border-gray-200/60 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Sẵn sàng gán đơn
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {viewMode === 'floorplan' && <div className="space-y-6">
+        {loadError && <LoadError message="We couldn’t load the filtered reservation counts. Please try again." onRetry={() => fetchReservations()} />}
+        {(slotFilter === 'all' ? ['lunch', 'dinner'] : [slotFilter]).map(code => <ReservationTablePlan
+          key={code} slotId={date + '-' + code} refreshKey={refreshVersion}
+          catalog={catalog} onRetryCatalog={fetchTablesAndAreas}
+        />)}
+      </div>}
 
       {/* VIEW 2: Traditional List Mode (Danh sách điều phối chi tiết) */}
       {viewMode === 'list' && (
         <>
           {isLoading ? (
-            <LoadingSpinner size="lg" label="Đang tải danh sách điều phối..." className="py-20" />
-          ) : reservations.length === 0 ? (
+            <LoadingSpinner size="lg" label="Loading reservations…" className="py-20" />
+          ) : loadError ? <LoadError message="We couldn’t load reservations. Please try again." onRetry={() => fetchReservations()} /> : reservations.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
-              title="Không có đơn đặt bàn nào phù hợp"
-              description={`Không tìm thấy đơn nào cho ngày ${date} với bộ lọc hiện tại.`}
+              title="No matching reservations"
+              description={`No reservations found for ${date} with the current filters.`}
             />
           ) : (
-            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
+            <div className="app-panel overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-gray-700">
-                  <thead className="bg-gray-50/80 border-b border-gray-100 text-[11px] uppercase tracking-wider font-bold text-gray-500">
+                <table className="app-table w-full text-left text-sm text-ink-700">
+                  <thead className="bg-ink-50/80 border-b border-ink-100 text-sm font-semibold text-ink-500">
                     <tr>
-                      <th className="px-5 py-3.5">Mã đơn & Phiên bản</th>
-                      <th className="px-5 py-3.5">Thời gian & Số người</th>
-                      <th className="px-5 py-3.5">Trạng thái</th>
-                      <th className="px-5 py-3.5">Bàn gán</th>
-                      <th className="px-5 py-3.5">Ghi chú</th>
-                      <th className="px-5 py-3.5 text-right">Thao tác State Machine</th>
+                      <th className="px-5 py-3.5">Reservation and version</th>
+                      <th className="px-5 py-3.5">Dining time and party size</th>
+                      <th className="px-5 py-3.5">Status</th>
+                      <th className="px-5 py-3.5">Assigned table</th>
+                      <th className="px-5 py-3.5">Notes</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 font-medium">
+                  <tbody className="divide-y divide-ink-100 font-medium">
                     {reservations.map((r) => {
                       return (
-                        <tr key={r.bookingId} className="hover:bg-blue-50/40 transition">
+                        <tr key={r.bookingId} className="hover:bg-brand-50/40 transition">
                           {/* Booking ID & Version */}
                           <td className="px-5 py-3.5">
-                            <div className="font-mono font-bold text-gray-900">
+                            <div className="tabular-nums font-semibold text-ink-900">
                               {r.bookingId.slice(0, 8)}...
                             </div>
-                            <div className="text-[10px] text-gray-400 font-mono">
-                              Version: <span className="font-bold text-blue-600">v{r.version}</span>
+                            <div className="text-sm text-ink-500 tabular-nums">
+                              Version: <span className="font-semibold text-brand-600">v{r.version}</span>
                             </div>
                           </td>
 
                           {/* Slot & Party size */}
                           <td className="px-5 py-3.5">
-                            <div className="font-bold text-gray-900">{r.slotId}</div>
-                            <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                              <Users className="w-3 h-3 text-gray-400" />
-                              <span>{r.partySize} khách</span>
+                            <div className="font-semibold text-ink-900">{r.slotId}</div>
+                            <div className="text-sm text-ink-500 flex items-center gap-1 mt-0.5">
+                              <Users className="w-3 h-3 text-ink-500" />
+                              <span>{formatGuests(r.partySize)}</span>
                               {r.contactPhone && (
-                                <span className="text-gray-400">• SĐT: {r.contactPhone}</span>
+                                <span className="text-ink-500">Phone: {r.contactPhone}</span>
                               )}
                             </div>
                           </td>
@@ -595,18 +428,18 @@ export const ReservationsPage: React.FC = () => {
                           {/* Table Allocation */}
                           <td className="px-5 py-3.5">
                             {r.tableId ? (
-                              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-900 text-white">
-                                {r.tableId}
+                              <span className="tabular-nums text-sm font-semibold px-2 py-0.5 rounded-lg bg-ink-900 text-white">
+                                {r.tableIds?.join(', ') || r.tableId}
                               </span>
                             ) : (
-                              <span className="text-gray-400 text-[11px] italic">Chưa gán</span>
+                              <span className="text-ink-500 text-sm italic">Not assigned</span>
                             )}
                           </td>
 
                           {/* Note */}
                           <td className="px-5 py-3.5 max-w-xs">
-                            <p className="text-[11px] text-gray-600 truncate">
-                              {r.note || <span className="text-gray-300">—</span>}
+                            <p className="text-sm text-ink-600 truncate">
+                              {r.note || <span className="text-ink-300">Not assigned</span>}
                             </p>
                           </td>
 
@@ -618,15 +451,18 @@ export const ReservationsPage: React.FC = () => {
                                 <>
                                   <button
                                     onClick={() => openActionModal(r, 'confirm')}
-                                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition shadow-2xs"
+                                    className="site-button site-button-compact site-button-primary"
                                   >
-                                    Duyệt bàn
+                                    Confirm reservation
                                   </button>
                                   <button
                                     onClick={() => openActionModal(r, 'reject')}
-                                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] transition"
+                                    className="site-button site-button-compact site-button-danger"
                                   >
-                                    Từ chối
+                                    Decline reservation
+                                  </button>
+                                  <button type="button" onClick={() => openActionModal(r, 'cancel')} className="site-button site-button-compact site-button-secondary">
+                                    Cancel reservation
                                   </button>
                                 </>
                               )}
@@ -636,21 +472,21 @@ export const ReservationsPage: React.FC = () => {
                                 <>
                                   <button
                                     onClick={() => openActionModal(r, 'check-in')}
-                                    className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] transition shadow-2xs"
+                                    className="site-button site-button-compact site-button-primary"
                                   >
                                     Check-in
                                   </button>
                                   <button
                                     onClick={() => openActionModal(r, 'no-show')}
-                                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition"
+                                    className="site-button site-button-compact site-button-secondary"
                                   >
                                     No-show
                                   </button>
                                   <button
                                     onClick={() => openActionModal(r, 'cancel')}
-                                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] transition"
+                                    className="site-button site-button-compact site-button-danger"
                                   >
-                                    Hủy
+                                    Cancel
                                   </button>
                                 </>
                               )}
@@ -659,9 +495,9 @@ export const ReservationsPage: React.FC = () => {
                               {r.state === 'CHECKED_IN' && (
                                 <button
                                   onClick={() => openActionModal(r, 'seat')}
-                                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition shadow-2xs"
+                                  className="site-button site-button-compact site-button-primary"
                                 >
-                                  Xếp bàn
+                                  Seat guests
                                 </button>
                               )}
 
@@ -669,17 +505,18 @@ export const ReservationsPage: React.FC = () => {
                               {r.state === 'SEATED' && (
                                 <button
                                   onClick={() => openActionModal(r, 'complete')}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition shadow-2xs"
+                                  className="site-button site-button-compact site-button-primary"
                                 >
-                                  Hoàn tất
+                                  Complete
                                 </button>
                               )}
 
                               {/* Direct Detail Link */}
                               <Link
                                 to={`/staff/reservations/${r.bookingId}`}
-                                className="p-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition"
-                                title="Chi tiết đặt chỗ & Lịch trình"
+                                state={{ from: location }}
+                                className="site-button site-button-compact site-button-secondary site-button-icon"
+                                title="Reservation details and history"
                               >
                                 <ArrowRight className="w-4 h-4" />
                               </Link>
@@ -687,8 +524,8 @@ export const ReservationsPage: React.FC = () => {
                               {/* Timeline Modal Preview */}
                               <button
                                 onClick={() => handleViewTimeline(r)}
-                                className="p-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition"
-                                title="Xem vết sự kiện Timeline"
+                                className="site-button site-button-compact site-button-secondary site-button-icon"
+                                title="View reservation history"
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -702,7 +539,7 @@ export const ReservationsPage: React.FC = () => {
               </div>
 
               {meta.totalPages > 1 && (
-                <div className="p-4 border-t border-gray-100">
+                <div className="p-4 border-t border-ink-100">
                   <Pagination
                     meta={meta}
                     onPageChange={(p) => setPage(p)}
@@ -721,102 +558,65 @@ export const ReservationsPage: React.FC = () => {
           setActiveReservation(null);
           setCurrentAction(null);
         }}
-        title={`Thao tác nghiệp vụ: ${currentAction?.toUpperCase()}`}
-        description={`Chuyển trạng thái đơn ${activeReservation?.bookingId.slice(0, 8)} (v${activeReservation?.version})`}
+        title={reservationActionLabel(currentAction)}
+        description={`Update reservation ${activeReservation?.bookingId.slice(0, 8)} (v${activeReservation?.version})`}
       >
-        <form onSubmit={handleExecuteAction} className="space-y-4 text-xs text-gray-700">
+        <form onSubmit={handleExecuteAction} className="space-y-4 text-sm text-ink-700">
           {/* Conflict Error Notice if raised */}
           {conflictError && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2.5 animate-in shake">
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold flex items-start gap-2.5 animate-in shake">
               <AlertOctagon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div>{conflictError}</div>
             </div>
           )}
 
-          {/* Action Confirm Table Selection */}
-          {currentAction === 'confirm' && (
-            <div className="space-y-3">
-              <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                Chọn bàn phục vụ (Sức chứa $\ge$ {activeReservation?.partySize} người)
-              </label>
-
-              <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-                {tables
-                  .filter((t) => t.active)
-                  .map((t) => {
-                    const isSuitable = t.capacity >= (activeReservation?.partySize || 1);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        disabled={!isSuitable}
-                        onClick={() => setSelectedTableId(t.id)}
-                        className={`p-3 rounded-xl border text-left transition flex items-center justify-between ${
-                          selectedTableId === t.id
-                            ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-500/20'
-                            : isSuitable
-                            ? 'bg-white border-gray-200 hover:border-gray-300'
-                            : 'bg-gray-100 border-gray-200 opacity-50 cursor-not-allowed'
-                        }`}
-                      >
-                        <div>
-                          <div className="font-mono font-bold text-xs text-gray-900">
-                            {t.id}
-                          </div>
-                          <div className="text-[10px] text-gray-500">
-                            {t.capacity} chỗ • {getAreaName(t.area || t.areaId || '')}
-                          </div>
-                        </div>
-                        {selectedTableId === t.id && (
-                          <Check className="w-4 h-4 text-blue-600" />
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+          {currentAction === 'confirm' && activeReservation && <TableAssignmentPicker
+            slotId={activeReservation.slotId} partySize={activeReservation.partySize} requestedTableIds={activeReservation.requestedTableIds}
+            selectedId={selectedTableId} onSelect={setSelectedTableId} refreshKey={tableChoiceVersion}
+            disabled={isSubmittingAction}
+          />}
 
           {/* Reason Input for Reject / Cancel */}
           {(currentAction === 'reject' || currentAction === 'cancel' || currentAction === 'no-show') && (
             <div>
-              <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider mb-1.5">
-                Lý do thực hiện ({currentAction === 'no-show' ? 'Tùy chọn' : 'Bắt buộc'})
+              <label htmlFor="action-reason" className="app-label block text-ink-900 mb-1.5">
+                Reason ({currentAction === 'no-show' ? "optional" : "required"})
               </label>
               <textarea
+                id="action-reason"
                 value={actionReason}
                 onChange={(e) => setActionReason(e.target.value)}
-                placeholder="VD: Khách không liên lạc được, nhà hàng kín chỗ đột xuất..."
+                placeholder="For example: Unable to contact the guest, or no suitable table is available."
                 required={currentAction === 'reject' || currentAction === 'cancel'}
                 rows={3}
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs"
+                className="app-input w-full"
               />
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => {
                 setActiveReservation(null);
                 setCurrentAction(null);
               }}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition"
+              className="site-button site-button-secondary"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmittingAction}
-              className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+              disabled={isSubmittingAction || (currentAction === 'confirm' && !selectedTableId)}
+              className="site-button site-button-primary disabled:opacity-50"
             >
               {isSubmittingAction ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Đang xử lý...
+                  Processing…
                 </>
               ) : (
-                'Xác nhận thao tác'
+                reservationActionLabel(currentAction)
               )}
             </button>
           </div>
@@ -827,21 +627,21 @@ export const ReservationsPage: React.FC = () => {
       <Modal
         isOpen={Boolean(timelineReservation)}
         onClose={() => setTimelineReservation(null)}
-        title={`Vết Sự Kiện Timeline — Đơn ${timelineReservation?.bookingId.slice(0, 8)}`}
-        description="Lịch trình chuyển đổi trạng thái append-only từ Tracking Service"
+        title={`Reservation history — ${timelineReservation?.bookingId.slice(0, 8)}`}
+        description="A record of this reservation’s status changes"
         maxWidth="lg"
       >
         {isLoadingTimeline ? (
-          <LoadingSpinner size="md" label="Đang tải sự kiện timeline..." className="py-12" />
+          <LoadingSpinner size="md" label="Loading reservation history…" className="py-12" />
         ) : (
           <div className="space-y-4">
             <TimelineView timeline={activeTimeline} />
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setTimelineReservation(null)}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs"
+                className="site-button site-button-primary"
               >
-                Đóng
+                Close
               </button>
             </div>
           </div>

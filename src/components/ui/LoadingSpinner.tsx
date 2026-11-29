@@ -18,10 +18,16 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     lg: 'w-8 h-8',
   };
 
+  if (size === 'sm' && !label) {
+    return <span role="status" aria-label="Loading" className={`inline-flex items-center justify-center text-brand-600 ${className}`}>
+      <Loader2 aria-hidden="true" className={`${sizeMap.sm} animate-spin`} />
+    </span>;
+  }
+
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 p-6 text-gray-500 ${className}`}>
-      <Loader2 className={`${sizeMap[size]} animate-spin text-blue-600`} />
-      {label && <p className="text-sm font-medium text-gray-600">{label}</p>}
+    <div role="status" aria-label={label || 'Loading'} className={`flex flex-col items-center justify-center gap-3 p-6 text-ink-500 ${className}`}>
+      <Loader2 aria-hidden="true" className={`${sizeMap[size]} animate-spin text-brand-600`} />
+      {label && <p className="app-meta text-ink-600">{label}</p>}
     </div>
   );
 };

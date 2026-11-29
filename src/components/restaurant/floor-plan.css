@@ -1,0 +1,60 @@
+/* Hallmark · theme: homepage GourmetTable identity · scope: restaurant seating component */
+/* Critique: one sans-serif diagram vocabulary, shared control scale and centrally declared colours. */
+.booking-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; align-items: start; }
+.booking-summary { min-width: 0; }
+.booking-summary > .app-panel { padding: 20px; }
+/* Reserve at least 840px for the plan before placing the summary alongside it. */
+@media(min-width:1280px) {
+  .site-container.booking-page { width: calc(100% - 96px); }
+  .booking-layout { grid-template-columns: minmax(0,1fr) 260px; }
+  .booking-summary { position: sticky; top: 96px; }
+}
+.restaurant-plan { --plan-available: var(--plan-table-ink); --plan-selected: rgb(var(--brand-600)); color: rgb(var(--ink-900)); }
+.plan-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.plan-floors { display: flex; gap: 4px; padding: 4px; background: rgb(var(--ink-100)); border-radius: 10px; }
+.plan-floors button { padding: 12px 16px; min-height: var(--control-height); text-align: left; font-family: var(--font-ui); font-size: var(--type-small); font-weight: 600; border-radius: 7px; }
+.plan-floors button[aria-pressed="true"] { background: var(--site-paper); color: rgb(var(--brand-700)); box-shadow: 0 2px 6px rgb(var(--ink-900) / .05); }
+.plan-scale { display: flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-action); font-size: var(--type-small); padding: 8px; }
+.plan-scroll { overflow-x: auto; border: 1px solid rgb(var(--ink-200)); border-radius: 12px; background: var(--plan-canvas); scrollbar-color: rgb(var(--ink-300)) var(--plan-canvas); }
+.plan-canvas { position: relative; width: 100%; min-width: 840px; aspect-ratio: 1200/840; }
+.plan-canvas.is-expanded { min-width: 1440px; }
+.restaurant-artwork { display: block; width: 100%; height: 100%; font-family: var(--font-ui); }
+.floor-art-seat .seat-surface { fill: var(--plan-art-table); stroke: var(--plan-art-table-border); }
+.floor-art-seat .chair rect { fill: var(--plan-art-chair); stroke: var(--plan-art-chair-border); }
+.floor-art-seat .chair line { stroke: var(--plan-art-chair-border); }
+.seat-label, .seat-capacity { text-anchor: middle; letter-spacing: normal; }
+.seat-label { fill: var(--plan-art-ink); font-weight: 600; }
+.seat-capacity { fill: var(--plan-art-muted); font-weight: 500; }
+.floor-art-seat.is-selected .seat-surface { fill: var(--plan-art-selected); stroke: var(--plan-art-selected-border); }
+.floor-art-seat.is-selected .chair rect { fill: var(--plan-art-selected-chair); stroke: var(--plan-art-selected-border); }
+.floor-art-seat.is-selected .chair line { stroke: var(--plan-art-selected-border); }
+.floor-art-seat.is-selected .seat-label, .floor-art-seat.is-selected .seat-capacity { fill: var(--site-paper); }
+.seat-check { fill: none; stroke: var(--site-paper); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.floor-art-seat.is-unavailable .seat-geometry { opacity: .5; }
+.floor-art-seat.is-unavailable .seat-label { text-decoration: line-through; }
+.floor-art-seat.is-muted .seat-geometry { opacity: .6; }
+.plan-table { position: absolute; transform: translate(-50%,-50%); padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.plan-table:disabled { cursor: default; }
+.plan-table:hover:not(:disabled) { background: rgb(var(--brand-600) / .06); border-color: rgb(var(--brand-600) / .5); }
+.plan-toolbar-actions { display: flex; align-items: center; gap: 12px; }
+.plan-scroll-cue { display: inline-flex; align-items: center; gap: 8px; font-size: var(--type-small); color: rgb(var(--ink-600)); }
+.reservation-policy { border-top: 1px solid var(--site-border); padding-top: 16px; }
+.reservation-policy summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; font-family: var(--font-ui); font-size: var(--type-small); font-weight: 500; }
+.reservation-policy[open] .plan-disclosure-icon { transform: rotate(180deg); }
+.reservation-policy p { margin-top: 12px; color: rgb(var(--ink-600)); font-size: var(--type-small); line-height: var(--leading-body); }
+.plan-disclosure-icon { flex-shrink: 0; transition: transform 150ms; }.plan-table-list[open] .plan-disclosure-icon { transform: rotate(180deg); }
+.plan-table:focus-visible { outline: 3px solid rgb(var(--brand-600)); outline-offset: 4px; border-radius: 10px; }
+.plan-table-list { margin-top: 20px; border-top: 1px solid rgb(var(--ink-200)); }
+.plan-table-list summary { display: flex; gap: 8px; align-items: center; padding: 16px 0; min-height: 48px; cursor: pointer; font-family: var(--font-ui); font-size: var(--type-small); font-weight: 600; }
+.plan-table-list summary > span { margin-left: auto; color: rgb(var(--ink-500)); font-weight: 400; }
+.plan-list-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding-bottom: 12px; }
+.plan-list-grid button { display: flex; align-items: center; gap: 12px; min-height: 72px; border: 1px solid rgb(var(--ink-200)); border-radius: var(--control-radius); padding: 12px; text-align: left; font-family: var(--font-ui); font-size: var(--type-small); }
+.plan-list-grid small { display: block; color: rgb(var(--ink-600)); margin-top: 4px; }.plan-list-grid button[aria-pressed="true"] { background: rgb(var(--brand-50)); border-color: rgb(var(--brand-600)); }.plan-list-grid button:disabled { opacity: .45; }
+.plan-selection { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 16px; border-radius: var(--control-radius); background: rgb(var(--brand-50)); color: rgb(var(--brand-800)); font-size: var(--type-small); }
+.plan-selection small { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: var(--type-small); }.plan-selection button { margin-left: auto; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-family: var(--font-action); font-size: var(--type-small); }
+.seating-area-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+.seating-area-option { text-align: left; overflow: hidden; border-radius: 10px; border: 1px solid rgb(var(--ink-200)); }
+.seating-area-option img { width: 100%; height: 100px; object-fit: cover; }.seating-area-option > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; font-family: var(--font-ui); font-size: var(--type-small); font-weight: 600; }
+.seating-area-option[aria-pressed="true"] { border-color: rgb(var(--brand-600)); background: rgb(var(--brand-50)); color: rgb(var(--brand-800)); }
+@media(max-width:640px) { .plan-floors button { padding: 8px 12px; }.plan-list-grid { grid-template-columns: 1fr; }.seating-area-options { gap: 8px; }.seating-area-option img { height: 75px; }.seating-area-option > span { padding: 12px 8px; }.plan-selection { flex-wrap: wrap; } }
+@media(prefers-reduced-motion:reduce) { .plan-disclosure-icon { transition: none; } }

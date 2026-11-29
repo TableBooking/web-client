@@ -5,14 +5,8 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
 import type { SlotConfig } from '../../types';
 import {
-  Clock,
   Plus,
   Edit2,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Sun,
-  Moon,
 } from 'lucide-react';
 
 export const SlotsManagementPage: React.FC = () => {
@@ -39,7 +33,7 @@ export const SlotsManagementPage: React.FC = () => {
       const data = await operationsApi.getSlotConfigs();
       setSlotConfigs(data);
     } catch (err: any) {
-      toast.error(err.message || 'Không thể tải danh sách ca phục vụ');
+      toast.error(err.message || "We couldn’t load the dining times. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -52,7 +46,7 @@ export const SlotsManagementPage: React.FC = () => {
   const handleCreateSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCode.trim()) {
-      toast.warning('Vui lòng nhập mã ca (ví dụ: lunch, dinner, morning)');
+      toast.warning("Enter a dining time code, such as lunch or dinner.");
       return;
     }
 
@@ -63,12 +57,12 @@ export const SlotsManagementPage: React.FC = () => {
         startsAtLocal: newStartsAt,
         endsAtLocal: newEndsAt,
       });
-      toast.success(`Đã thêm cấu hình ca ${newCode}!`);
+      toast.success(`Added dining time ${newCode}!`);
       setIsAddModalOpen(false);
       setNewCode('');
       fetchSlotConfigs();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể tạo ca phục vụ');
+      toast.error(err.message || "We couldn’t create the dining time. Please try again.");
     } finally {
       setIsSubmittingAdd(false);
     }
@@ -92,102 +86,94 @@ export const SlotsManagementPage: React.FC = () => {
         endsAtLocal: editEndsAt,
         active: editActive,
       });
-      toast.success(`Cập nhật ca ${editingSlot.code} thành công!`);
+      toast.success(`Updated dining time ${editingSlot.code} successfully.`);
       setEditingSlot(null);
       fetchSlotConfigs();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể cập nhật ca phục vụ');
+      toast.error(err.message || "We couldn’t update the dining time. Please try again.");
     } finally {
       setIsSubmittingEdit(false);
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-            Cấu hình vận hành
-          </span>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-            Cấu hình Ca phục vụ (Slot Configs)
+          <h1 className="app-page-title">
+            Dining times
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Khung giờ bắt đầu và kết thúc các ca phục vụ (Giờ địa phương Asia/Ho_Chi_Minh)
+          <p className="app-meta mt-2">
+            Set service start and end times in the restaurant’s local time zone (Asia/Ho_Chi_Minh).
           </p>
         </div>
 
         <button
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
+          className="site-button site-button-primary"
         >
           <Plus className="w-4 h-4" />
-          Thêm ca mới
+          Add dining time
         </button>
       </div>
 
       {isLoading ? (
-        <LoadingSpinner size="lg" label="Đang tải cấu hình ca..." className="py-20" />
+        <LoadingSpinner size="lg" label="Loading dining times…" className="py-20" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {slotConfigs.map((slot) => (
             <div
               key={slot.code}
-              className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="app-panel p-6 hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 uppercase border border-blue-200">
-                    Mã ca: {slot.code}
+                  <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200">
+                    Code: {slot.code}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+                    className={`inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full ${
                       slot.active
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-rose-50 text-rose-700'
                     }`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        slot.active ? 'bg-emerald-500' : 'bg-rose-500'
-                      }`}
-                    />
-                    {slot.active ? 'Đang mở' : 'Tạm đóng'}
+                    {slot.active ? "Open" : "Closed"}
                   </span>
                 </div>
 
-                <h3 className="font-bold text-slate-900 text-xl capitalize">
+                <h3 className="app-section-title text-ink-900 capitalize">
                   {slot.code === 'lunch'
-                    ? 'Ca trưa (Lunch)'
+                    ? "Lunch"
                     : slot.code === 'dinner'
-                    ? 'Ca tối (Dinner)'
+                    ? "Dinner"
                     : slot.code}
                 </h3>
 
-                <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between text-sm">
+                <div className="mt-4 p-4 rounded-2xl bg-ink-50 border border-ink-100 flex items-center justify-between text-sm">
                   <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold">BẮT ĐẦU</span>
-                    <span className="font-extrabold text-slate-900 text-lg font-mono">
+                    <span className="text-sm text-ink-500 block font-semibold">Starts</span>
+                    <span className="font-semibold text-ink-900 text-lg tabular-nums">
                       {slot.startsAtLocal}
                     </span>
                   </div>
-                  <div className="text-slate-300 font-bold">→</div>
+                  <div className="text-ink-300 font-semibold">→</div>
                   <div>
-                    <span className="text-[11px] text-slate-400 block font-semibold text-right">KẾT THÚC</span>
-                    <span className="font-extrabold text-slate-900 text-lg font-mono text-right">
+                    <span className="text-sm text-ink-500 block font-semibold text-right">Ends</span>
+                    <span className="font-semibold text-ink-900 text-lg tabular-nums text-right">
                       {slot.endsAtLocal}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-end">
+              <div className="mt-6 pt-3 border-t border-ink-100 flex items-center justify-end">
                 <button
                   onClick={() => openEditModal(slot)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 transition"
+                  className="site-button site-button-secondary"
                 >
-                  <Edit2 className="w-3.5 h-3.5" /> Sửa ca
+                  <Edit2 className="w-3.5 h-3.5" /> Edit dining time
                 </button>
               </div>
             </div>
@@ -199,64 +185,67 @@ export const SlotsManagementPage: React.FC = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Thêm ca phục vụ mới"
+        title="Add a dining time"
       >
         <form onSubmit={handleCreateSlot} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Mã ca (code) <span className="text-rose-600">*</span>
+            <label htmlFor="new-code" className="app-label block text-ink-700 mb-1.5">
+              Dining time code <span className="text-rose-600">*</span>
             </label>
             <input
+              id="new-code"
               type="text"
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
               required
-              placeholder="Ví dụ: morning, breakfast..."
-              className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono lowercase"
+              placeholder="For example: lunch or dinner"
+              className="app-input w-full"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Giờ bắt đầu
+              <label htmlFor="new-starts-at" className="app-label block text-ink-700 mb-1.5">
+                Start time
               </label>
               <input
+                id="new-starts-at"
                 type="time"
                 value={newStartsAt}
                 onChange={(e) => setNewStartsAt(e.target.value)}
                 required
-                className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className="app-input w-full"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Giờ kết thúc
+              <label htmlFor="new-ends-at" className="app-label block text-ink-700 mb-1.5">
+                End time
               </label>
               <input
+                id="new-ends-at"
                 type="time"
                 value={newEndsAt}
                 onChange={(e) => setNewEndsAt(e.target.value)}
                 required
-                className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className="app-input w-full"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+              className="site-button site-button-secondary"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmittingAdd}
-              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+              className="site-button site-button-primary disabled:opacity-50"
             >
-              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : 'Tạo ca'}
+              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : "Create dining time"}
             </button>
           </div>
         </form>
@@ -267,32 +256,34 @@ export const SlotsManagementPage: React.FC = () => {
         <Modal
           isOpen={true}
           onClose={() => setEditingSlot(null)}
-          title={`Sửa ca ${editingSlot.code}`}
+          title={`Edit dining time ${editingSlot.code}`}
         >
           <form onSubmit={handleUpdateSlot} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Giờ bắt đầu
+                <label htmlFor="edit-starts-at" className="app-label block text-ink-700 mb-1.5">
+                  Start time
                 </label>
                 <input
+                  id="edit-starts-at"
                   type="time"
                   value={editStartsAt}
                   onChange={(e) => setEditStartsAt(e.target.value)}
                   required
-                  className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                  className="app-input w-full"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Giờ kết thúc
+                <label htmlFor="edit-ends-at" className="app-label block text-ink-700 mb-1.5">
+                  End time
                 </label>
                 <input
+                  id="edit-ends-at"
                   type="time"
                   value={editEndsAt}
                   onChange={(e) => setEditEndsAt(e.target.value)}
                   required
-                  className="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                  className="app-input w-full"
                 />
               </div>
             </div>
@@ -303,27 +294,27 @@ export const SlotsManagementPage: React.FC = () => {
                 id="editSlotActive"
                 checked={editActive}
                 onChange={(e) => setEditActive(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-ink-300 text-brand-600 focus:ring-brand-500"
               />
-              <label htmlFor="editSlotActive" className="text-sm font-medium text-slate-700">
-                Ca đang mở nhận khách (Active)
+              <label htmlFor="editSlotActive" className="app-label text-ink-700">
+                Open for reservations
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingSlot(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                className="site-button site-button-secondary"
               >
-                Hủy
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmittingEdit}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                className="site-button site-button-primary disabled:opacity-50"
               >
-                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : 'Lưu thay đổi'}
+                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : "Save changes"}
               </button>
             </div>
           </form>

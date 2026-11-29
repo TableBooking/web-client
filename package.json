@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test test/*.test.mjs",
     "preview": "vite preview",
-    "mock": "node ../mock-api/server.mjs"
+    "mock": "node ../docs/restaurant-nestjs-playbook-team/mock-api/server.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",

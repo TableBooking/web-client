@@ -1,4 +1,4 @@
-import { apiClient, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from './client';
+import { apiClient, saveSession, clearSession, refreshSession, USER_STORAGE_KEY } from './client';
 import type { User, AuthTokens, PaginatedResponse } from '../types';
 
 function normalizeUser(raw: any): User {
@@ -32,8 +32,7 @@ export const authApi = {
     const res = await apiClient.post<AuthTokens>('/auth/login', credentials);
     const user = normalizeUser(res.data.user);
     if (res.data?.accessToken) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, res.data.accessToken);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      saveSession({ ...res.data, user });
     }
     return {
       ...res.data,
@@ -42,34 +41,14 @@ export const authApi = {
   },
 
   async refresh(): Promise<AuthTokens> {
-    const res = await apiClient.post<AuthTokens>('/auth/refresh');
-    let user = res.data.user ? normalizeUser(res.data.user) : null;
-    if (res.data?.accessToken) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, res.data.accessToken);
-      if (!user) {
-        // Fetch current user if refresh response didn't include it
-        try {
-          user = await authApi.getMe();
-        } catch {
-          // ignore
-        }
-      }
-      if (user) {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-      }
-    }
-    return {
-      ...res.data,
-      user: user as User,
-    };
+    return refreshSession();
   },
 
   async logout(): Promise<void> {
     try {
       await apiClient.post('/auth/logout');
     } finally {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
+      clearSession();
     }
   },
 
@@ -81,21 +60,10 @@ export const authApi = {
   },
 
   async updateMe(data: { fullName?: string; phone?: string }): Promise<User> {
-    try {
-      const res = await apiClient.patch('/users/me', data);
-      const user = normalizeUser(res.data);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-      return user;
-    } catch (err: any) {
-      // If backend has not implemented PATCH /users/me yet, update cached user locally
-      const cached = localStorage.getItem(USER_STORAGE_KEY);
-      if (cached) {
-        const u = { ...JSON.parse(cached), ...data };
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(u));
-        return u;
-      }
-      throw err;
-    }
+    const res = await apiClient.patch('/users/me', data);
+    const user = normalizeUser(res.data);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    return user;
   },
 
   async changePassword(data: {

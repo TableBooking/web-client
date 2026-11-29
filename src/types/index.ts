@@ -52,7 +52,13 @@ export interface Table {
   name?: string;
   capacity: number;
   active: boolean;
+  floor?: number;
+  x?: number | null;
+  y?: number | null;
+  privateRoom?: boolean;
 }
+
+export interface PlanTable extends Table { available: boolean }
 
 export interface Slot {
   code: string;
@@ -75,10 +81,15 @@ export interface Availability {
   partySize: number;
   available: boolean;
   availableTableCount: number;
+  bookingOpen?: boolean;
+  tables?: PlanTable[];
   note?: string;
 }
 
 export interface Booking {
+  depositRequired?: boolean;
+  requestedTableIds?: string[];
+  tableIds?: string[];
   bookingId: string;
   customerId: string;
   slotId: string;
@@ -93,6 +104,7 @@ export interface Booking {
 }
 
 export interface BookingInput {
+  requestedTableIds?: string[];
   slotId: string;
   partySize: number;
   note?: string;
@@ -122,6 +134,9 @@ export interface CancellationCommand {
 }
 
 export interface Reservation {
+  depositRequired?: boolean;
+  requestedTableIds?: string[];
+  tableIds?: string[];
   bookingId: string;
   customerId: string;
   email?: string;
@@ -146,12 +161,14 @@ export type TransitionAction =
   | 'cancel';
 
 export interface TransitionInput {
+  tableIds?: string[];
   expectedVersion: number;
   tableId?: string;
   reason?: string;
 }
 
 export interface TransitionResult {
+  tableIds?: string[];
   bookingId: string;
   state: BookingState;
   version: number;
@@ -203,6 +220,7 @@ export interface StatsSummary {
   confirmed: number;
   checkedIn: number;
   seated?: number;
+  rejected?: number;
   completed: number;
   cancelled: number;
   noShow: number;

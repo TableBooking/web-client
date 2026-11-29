@@ -1,19 +1,22 @@
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { DemoBar } from './DemoBar';
+import { features } from '../../config';
 import { ToastContainer } from '../ui/ToastContainer';
 
 export const AppLayout: React.FC = () => {
+  const isHome = useLocation().pathname === '/';
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-800 selection:bg-blue-100 selection:text-blue-900">
-      <DemoBar />
-      <Navbar />
-      <main className="flex-1">
+    <div className="site-shell">
+      {features.mock && <DemoBar />}
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-6 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-slate-900">Skip to main content</a>
+      {isHome ? <div className="absolute inset-x-0 top-0 z-20"><Navbar variant="hero" /></div> : <Navbar />}
+      <main id="main-content" className={`site-main ${isHome ? 'home-page' : 'app-page'}`} tabIndex={-1}>
         <Outlet />
       </main>
-      <Footer />
+      <Footer compact={!isHome} />
       <ToastContainer />
     </div>
   );

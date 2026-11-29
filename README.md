@@ -49,40 +49,63 @@ Dự án frontend cho **Hệ Thống Đặt Bàn Nhà Hàng (Restaurant Reservat
 
 ---
 
-## 🚀 Hướng dẫn chạy dự án
+## Chạy với backend thật
 
-### Cách 1: Chạy song song với Mock API V2 (Cổng 4010)
+Đặt repository cạnh Infrastructure, Auth, Gateway, Booking, Operations, Tracking và Notification. Từ thư mục Infrastructure:
 
-1. **Khởi động Stateful Mock API:**
-   ```bash
-   npm run mock
-   ```
-   Mock API sẽ lắng nghe tại `http://127.0.0.1:4010`.
-
-2. **Khởi động Vite Frontend:**
-   ```bash
-   npm run dev
-   ```
-   Frontend sẽ chạy tại `http://localhost:5173`. Vite đã được cấu hình tự động proxy các request `/api` sang cổng 4010.
-
-### Cách 2: Tích hợp với API Gateway NestJS (Cổng 8080)
-
-Khi kết nối với toàn bộ backend qua Docker Compose Gateway:
-```bash
-# Đổi biến môi trường VITE_API_TARGET nếu cần
-VITE_API_TARGET=http://127.0.0.1:8080 npm run dev
+```powershell
+npm run platform:up
+npm run platform:check
+npm run platform:smoke
 ```
 
----
+Mở **http://127.0.0.1:5174**. Compose build frontend bằng Node 24, phục vụ bằng Nginx không chạy root. `/api` proxy đến Gateway cùng origin, giữ cookie refresh HttpOnly và hỗ trợ tải lại trang SPA. Các ứng dụng trên cổng 5173/8080 được giữ nguyên.
 
-## 🔑 Tài khoản Demo (Có sẵn trên thanh Demo Bar)
+Đăng ký CUSTOMER tại `/register`. Manager local dùng `BOOTSTRAP_MANAGER_EMAIL` / `BOOTSTRAP_MANAGER_PASSWORD` trong [settings.env](../infrastructure/generated/platform/settings.env); vào Nhân sự để tạo STAFF. Tài khoản demo của Mock API không dùng cho backend thật.
 
-Hệ thống có thanh điều khiển trên cùng (Demo Bar) cho phép chuyển đổi 1-click giữa các vai trò mà không cần đăng xuất/đăng nhập lại:
+Booking được polling để theo dõi trạng thái do Operations quyết định qua RabbitMQ. Tracking cung cấp timeline thật; Notification cung cấp in-app, số chưa đọc, read/read-all và tùy chọn email/in-app. Hai tính năng bật mặc định, có thể tắt bằng `VITE_ENABLE_TRACKING=false` / `VITE_ENABLE_NOTIFICATIONS=false` khi phát triển độc lập. Bản Docker tích hợp bật cả hai và luôn dùng backend thật. Email demo xem tại **http://127.0.0.1:8025**, không gửi ra hộp thư bên ngoài.
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| **Khách hàng (CUSTOMER)** | `guest@example.test` | `Demo123!` |
-| **Lễ tân (STAFF)** | `staff@example.test` | `Demo123!` |
-| **Quản lý (MANAGER)** | `manager@example.test` | `Demo123!` |
+Xem [hướng dẫn platform](../infrastructure/PLATFORM.md) để đổi port, xem log và dừng hệ thống.
 
-Ngoài ra, nút **Reset Mock** trên thanh Demo Bar hỗ trợ reset nhanh toàn bộ dữ liệu mock về trạng thái ban đầu bất cứ lúc nào.
+## Phát triển với Vite
+
+Yêu cầu Node.js 24.15+ thuộc nhánh 24. Khởi động backend trước. Dừng riêng web container để dành cổng 5174 cho Vite:
+
+```powershell
+# Từ Infrastructure:
+docker compose --env-file .env --env-file generated/platform/compose.env -f compose.yaml -f compose.dev.yaml -f compose.platform.yaml stop web
+# Từ web-client:
+npm ci
+npm run dev
+```
+
+Vite chạy http://localhost:5174, mặc định proxy `/api` sang http://127.0.0.1:8081. Copy [.env.example](./.env.example) thành `.env.local` để chỉnh `VITE_API_TARGET`. Frontend không kết nối trực tiếp RabbitMQ/database. Các biến `VITE_*` công khai trong bundle; không đặt mật khẩu hoặc private key ở đây.
+
+## Chạy Mock API riêng
+
+Mock API dùng để phát triển độc lập. Chạy hai terminal từ web-client:
+
+```powershell
+# Terminal 1:
+npm run mock
+# Terminal 2:
+$env:VITE_USE_MOCK_API='true'
+$env:VITE_API_TARGET='http://127.0.0.1:4010'
+npm run dev
+```
+
+Mock chạy ở 4010, Vite ở 5174. Chỉ chế độ mock có Demo Bar, reset mock, đăng nhập nhanh và proxy `/__mock`. Đóng terminal chứa biến mock trước khi quay về backend thật. Mock có guest@example.test, staff@example.test, manager@example.test với mật khẩu Demo123!.
+
+## Kiểm tra
+
+```powershell
+npm test
+npm run build
+npm run lint
+```
+
+Unit tests kiểm tra refresh cookie đồng thời, hủy phiên nếu refresh thất bại, chống lặp 401, lỗi đăng nhập, lịch, tổng unread qua nhiều trang và không giả lập read-all/preference thành công khi API lỗi. `platform:smoke` kiểm tra API qua Nginx đến đủ backend, timeline và Mailpit. Build có cảnh báo bundle lớn; lint có warning sẵn có của giao diện.
+
+## Reservation deposits
+
+The request form loads the server deposit policy, shows per-guest pricing and blocks submission while payment is unavailable. New booking details show a bank QR, amount/reference/account, deadline and live payment status. Transfer instructions disappear on expiry, cancellation, verification errors or reconciliation issues. Staff can confirm new reservations only after the deposit is received; Operations enforces the same rule. Legacy bookings without `depositRequired` retain the existing UI. Refund review is visible in details; outgoing refunds and bill settlement are handled by restaurant staff.

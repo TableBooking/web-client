@@ -38,13 +38,13 @@ export const useToastStore = create<ToastState>((set) => ({
 }));
 
 export const toast = {
-  success: (message: string, title = 'Thành công') =>
+  success: (message: string, title = "Success") =>
     useToastStore.getState().addToast({ type: 'success', title, message }),
-  error: (message: string, title = 'Lỗi') =>
+  error: (message: string, title = "Error") =>
     useToastStore.getState().addToast({ type: 'error', title, message }),
-  warning: (message: string, title = 'Cảnh báo') =>
+  warning: (message: string, title = "Warning") =>
     useToastStore.getState().addToast({ type: 'warning', title, message }),
-  info: (message: string, title = 'Thông báo') =>
+  info: (message: string, title = "Notifications") =>
     useToastStore.getState().addToast({ type: 'info', title, message }),
 };
 

@@ -1,4 +1,5 @@
-import { apiClient } from './client';
+import { apiClient } from './client.ts';
+import { formatCatalogLabel } from '../utils/format.ts';
 import type {
   Reservation,
   Table,
@@ -17,13 +18,17 @@ function normalizeReservation(raw: any): Reservation {
   return {
     bookingId: raw.bookingId || raw.id,
     customerId: raw.customerId || raw.customer_id,
+    email: raw.email ?? raw.contact_email,
     slotId: raw.slotId || raw.slot_id,
     partySize: raw.partySize ?? raw.party_size,
+    depositRequired: raw.depositRequired ?? raw.deposit_required ?? false,
     note: raw.note || '',
-    contactPhone: raw.contactPhone || raw.contact_phone || raw.email,
+    contactPhone: raw.contactPhone || raw.contact_phone,
     state: raw.state as BookingState,
     version: raw.version ?? 1,
     tableId: raw.tableId !== undefined ? raw.tableId : raw.table_id,
+    tableIds: raw.tableIds ?? raw.table_ids ?? (raw.tableId ? [raw.tableId] : []),
+    requestedTableIds: raw.requestedTableIds ?? raw.requested_table_ids ?? [],
     createdAt: raw.createdAt || raw.created_at || new Date().toISOString(),
     updatedAt: raw.updatedAt || raw.updated_at || raw.createdAt || new Date().toISOString(),
   };
@@ -34,9 +39,10 @@ function normalizeTable(raw: any): Table {
   return {
     id: raw.id,
     areaId: raw.areaId || raw.area || 'main',
-    name: raw.name || raw.id,
+    name: formatCatalogLabel(raw.name || raw.id),
     capacity: raw.capacity ?? 4,
     active: raw.active !== false,
+    floor: raw.floor, x: raw.x, y: raw.y, privateRoom: raw.privateRoom,
   };
 }
 
@@ -113,7 +119,6 @@ export const operationsApi = {
   }): Promise<Table> {
     const res = await apiClient.post('/operations/tables', {
       id: data.id,
-      area: data.areaId,
       areaId: data.areaId,
       name: data.name || data.id,
       capacity: data.capacity,
@@ -132,35 +137,13 @@ export const operationsApi = {
   ): Promise<Table> {
     const res = await apiClient.patch(`/operations/tables/${id}`, {
       ...data,
-      area: data.areaId,
     });
     return normalizeTable(res.data);
   },
 
   async getAreas(): Promise<Area[]> {
-    try {
-      const res = await apiClient.get('/operations/areas');
-      return Array.isArray(res.data) ? res.data : (res.data.data || []);
-    } catch {
-      // Fallback: derive areas from tables or provide default areas
-      try {
-        const tables = await operationsApi.getTables();
-        const areaMap = new Map<string, Area>();
-        areaMap.set('main', { id: 'main', name: 'Sảnh chính', active: true });
-        areaMap.set('garden', { id: 'garden', name: 'Sân vườn', active: true });
-        for (const t of tables) {
-          if (!areaMap.has(t.areaId)) {
-            areaMap.set(t.areaId, { id: t.areaId, name: t.areaId.toUpperCase(), active: true });
-          }
-        }
-        return Array.from(areaMap.values());
-      } catch {
-        return [
-          { id: 'main', name: 'Sảnh chính', active: true },
-          { id: 'garden', name: 'Sân vườn', active: true },
-        ];
-      }
-    }
+    const res = await apiClient.get<Area[]>('/operations/areas');
+    return res.data.map(area => ({ ...area, name: formatCatalogLabel(area.name) }));
   },
 
   async createArea(data: { id: string; name: string; active?: boolean }): Promise<Area> {
@@ -177,15 +160,8 @@ export const operationsApi = {
   },
 
   async getSlotConfigs(): Promise<SlotConfig[]> {
-    try {
-      const res = await apiClient.get('/operations/slot-configs');
-      return Array.isArray(res.data) ? res.data : (res.data.data || []);
-    } catch {
-      return [
-        { code: 'lunch', startsAtLocal: '11:30', endsAtLocal: '13:00', active: true },
-        { code: 'dinner', startsAtLocal: '18:00', endsAtLocal: '19:30', active: true },
-      ];
-    }
+    const res = await apiClient.get<SlotConfig[]>('/operations/slot-configs');
+    return res.data;
   },
 
   async createSlotConfig(data: {
@@ -211,27 +187,9 @@ export const operationsApi = {
   },
 
   async getStatsSummary(date?: string): Promise<StatsSummary> {
-    try {
-      const res = await apiClient.get<StatsSummary>('/operations/stats/summary', {
-        params: date ? { date } : {},
-      });
-      return res.data;
-    } catch {
-      // Graceful fallback: calculate from reservations list
-      const reservationsRes = await operationsApi.getReservations(date ? { date } : undefined);
-      const list = reservationsRes.data;
-      const count = (s: BookingState) => list.filter((x) => x.state === s).length;
-      return {
-        date: date || 'ALL',
-        total: list.length,
-        requested: count('REQUESTED'),
-        confirmed: count('CONFIRMED'),
-        checkedIn: count('CHECKED_IN'),
-        seated: count('SEATED'),
-        completed: count('COMPLETED'),
-        cancelled: count('CANCELLED'),
-        noShow: count('NO_SHOW'),
-      };
-    }
+    const res = await apiClient.get<StatsSummary>('/operations/stats/summary', {
+      params: date ? { date } : {},
+    });
+    return res.data;
   },
 };

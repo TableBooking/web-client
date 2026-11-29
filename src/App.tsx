@@ -32,6 +32,8 @@ import { StaffManagementPage } from './pages/manager/StaffManagementPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { NotificationPreferencesPage } from './pages/notifications/NotificationPreferencesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { features } from './config';
+import { NotificationsUnavailablePage } from './pages/NotificationsUnavailablePage';
 
 export function App() {
   const { checkAuth } = useAuthStore();
@@ -94,7 +96,7 @@ export function App() {
             path="/notifications"
             element={
               <ProtectedRoute>
-                <NotificationsPage />
+                {features.notifications ? <NotificationsPage /> : <NotificationsUnavailablePage />}
               </ProtectedRoute>
             }
           />
@@ -102,7 +104,7 @@ export function App() {
             path="/notifications/preferences"
             element={
               <ProtectedRoute>
-                <NotificationPreferencesPage />
+                {features.notifications ? <NotificationPreferencesPage /> : <NotificationsUnavailablePage />}
               </ProtectedRoute>
             }
           />

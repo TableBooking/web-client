@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { User, Role } from '../types';
+import type { User, Role, AuthTokens } from '../types';
+import { features } from '../config';
 import { authApi } from '../api/auth';
 import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/client';
 
@@ -43,6 +44,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
   // Listen to unauthorized events from axios interceptor
   if (typeof window !== 'undefined') {
+    window.addEventListener('auth:session', (event) => {
+      const session = (event as CustomEvent<AuthTokens>).detail;
+      set({ user: session.user, token: session.accessToken, role: session.user.role, isAuthenticated: true });
+    });
     window.addEventListener('auth:unauthorized', () => {
       set({
         user: null,
@@ -57,7 +62,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
   return {
     user: initialUser,
     token: initialToken,
-    isLoading: false,
+    isLoading: !!initialToken,
     isAuthenticated: !!initialToken && !!initialUser,
     role: initialUser?.role || null,
 
@@ -135,7 +140,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const user = await authApi.getMe();
         set({
           user,
-          token,
+          token: localStorage.getItem(TOKEN_STORAGE_KEY),
           isAuthenticated: true,
           role: user.role,
           isLoading: false,
@@ -152,6 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     quickLogin: async (role: Role) => {
+      if (!features.mock) throw new Error("Demo sign-in is only available in mock mode.");
       set({ isLoading: true });
       try {
         if (role === 'CUSTOMER') {
@@ -162,7 +168,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
             await get().register({
               email: 'guest@example.test',
               password: 'Demo123!',
-              fullName: 'Nguyễn Khách',
+              fullName: "Demo Customer",
             });
           }
         } else if (role === 'MANAGER') {

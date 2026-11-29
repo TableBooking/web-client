@@ -1,3 +1,6 @@
+@import './styles/tokens.css';
+@import './styles/site.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,7 +13,7 @@
   }
 
   body {
-    @apply bg-[#f8fafc] text-slate-800 selection:bg-blue-100 selection:text-blue-900;
+    @apply bg-ink-50 text-ink-900 selection:bg-brand-100 selection:text-brand-900;
   }
 }
 
@@ -25,11 +28,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgb(var(--ink-300));
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgb(var(--ink-400));
 }
 

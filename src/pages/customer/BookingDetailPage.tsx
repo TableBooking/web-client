@@ -1,14 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { formatGuests } from '../../utils/format.ts';
+import { DepositPanel } from '../../components/booking/DepositPanel';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { bookingApi } from '../../api/booking';
 import { trackingApi } from '../../api/tracking';
+import { publicApi } from '../../api/public';
 import { toast } from '../../stores/toastStore';
 import { StateBadge } from '../../components/ui/StateBadge';
 import { TimelineView } from '../../components/ui/TimelineView';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
 import { generateIcsFile, getGoogleCalendarUrl } from '../../utils/calendar';
-import type { Booking, Timeline, CancellationCommand } from '../../types';
+import type { Booking, Timeline, CancellationCommand, Restaurant } from '../../types';
 import {
   Calendar,
   Clock,
@@ -22,7 +25,6 @@ import {
   ShieldAlert,
   Download,
   MapPin,
-  QrCode,
 } from 'lucide-react';
 
 export const BookingDetailPage: React.FC = () => {
@@ -30,6 +32,7 @@ export const BookingDetailPage: React.FC = () => {
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -38,8 +41,15 @@ export const BookingDetailPage: React.FC = () => {
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [activeCommand, setActiveCommand] = useState<CancellationCommand | null>(null);
+  const [pendingCommandId, setPendingCommandId] = useState<string | null>(null);
 
-  const fetchDetails = async (showLoading = false) => {
+  useEffect(() => {
+    let live = true;
+    publicApi.getRestaurant().then(data => { if (live) setRestaurant(data); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const fetchDetails = useCallback(async (showLoading = false) => {
     if (!id) return;
     if (showLoading) setIsLoading(true);
     setIsRefreshing(true);
@@ -51,12 +61,12 @@ export const BookingDetailPage: React.FC = () => {
       setBooking(bData);
       if (tData) setTimeline(tData);
     } catch (err: any) {
-      toast.error(err.message || 'Không tìm thấy thông tin đặt bàn');
+      toast.error(err.message || "Reservation not found");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchDetails(true);
@@ -67,107 +77,106 @@ export const BookingDetailPage: React.FC = () => {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [id]);
+  }, [fetchDetails]);
+
+  useEffect(() => {
+    if (!pendingCommandId) return;
+    let stopped = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      attempts++;
+      try {
+        const command = await bookingApi.getCommandStatus(pendingCommandId);
+        if (stopped) return;
+        setActiveCommand(command);
+        if (command.status !== 'PENDING') {
+          setPendingCommandId(null);
+          if (command.status === 'ACCEPTED') toast.success("Your cancellation request was accepted.");
+          else toast.error(`Cancellation declined: ${command.reason || "This reservation can no longer be cancelled online."}`);
+          await fetchDetails(false);
+          return;
+        }
+      } catch {
+        if (stopped) return;
+      }
+      if (attempts < 45) timer = setTimeout(poll, 2000);
+      else {
+        setPendingCommandId(null);
+        toast.info("Your cancellation is still being processed. Please check again shortly.");
+      }
+    };
+    timer = setTimeout(poll, 750);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [pendingCommandId, fetchDetails]);
 
   const handleRequestCancel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return;
 
     if (!cancelReason.trim()) {
-      toast.warning('Vui lòng nhập lý do hủy đặt bàn.');
+      toast.warning("Please enter a reason for cancelling.");
       return;
     }
 
     setIsCancelling(true);
     try {
       const receipt = await bookingApi.requestCancellation(id, cancelReason);
-      toast.info('Lệnh hủy đã được gửi vào hàng đợi (202 PENDING)...');
+      toast.info("Your cancellation request has been sent. The restaurant will review it.");
       setIsCancelModalOpen(false);
-
-      // Poll command result
-      let attempts = 0;
-      const pollCmd = setInterval(async () => {
-        attempts++;
-        try {
-          const cmd = await bookingApi.getCommandStatus(receipt.commandId);
-          setActiveCommand(cmd);
-
-          if (cmd.status === 'ACCEPTED') {
-            clearInterval(pollCmd);
-            toast.success('Yêu cầu hủy đặt bàn đã được CHẤP THUẬN!');
-            fetchDetails(false);
-          } else if (cmd.status === 'REJECTED') {
-            clearInterval(pollCmd);
-            toast.error(
-              `Yêu cầu hủy bị TỪ CHỐI: ${cmd.reason || 'Không đủ điều kiện hủy (quá hạn 120 phút)'}`
-            );
-            fetchDetails(false);
-          } else if (attempts >= 12) {
-            clearInterval(pollCmd);
-          }
-        } catch {
-          if (attempts >= 12) clearInterval(pollCmd);
-        }
-      }, 500);
+      setPendingCommandId(receipt.commandId);
     } catch (err: any) {
-      toast.error(err.message || 'Không thể gửi yêu cầu hủy.');
+      toast.error(err.message || "We couldn’t send your cancellation request. Please try again.");
     } finally {
       setIsCancelling(false);
     }
   };
 
   if (isLoading) {
-    return <LoadingSpinner size="lg" label="Đang tải chi tiết đặt bàn..." className="py-24" />;
+    return <LoadingSpinner size="lg" label="Loading reservation details…" className="py-24" />;
   }
 
   if (!booking) {
     return (
-      <div className="max-w-md mx-auto text-center py-20 px-4">
-        <h2 className="text-xl font-bold text-slate-900">Không tìm thấy thông tin đặt bàn</h2>
-        <p className="text-sm text-slate-500 mt-2">
-          Đặt bàn không tồn tại hoặc bạn không có quyền xem thông tin này.
+      <div className="site-container app-content text-center">
+        <h1 className="app-page-title">Reservation not found</h1>
+        <p className="text-sm text-ink-500 mt-2">
+          This reservation is unavailable or you don’t have permission to view it.
         </p>
         <Link
           to="/bookings"
-          className="inline-flex items-center gap-2 mt-6 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-xs"
+          className="site-button site-button-primary mt-6"
         >
           <ArrowLeft className="w-4 h-4" />
-          Về danh sách của tôi
+          Back to my reservations
         </Link>
       </div>
     );
   }
 
   const canCancel =
-    booking.state === 'REQUESTED' || booking.state === 'CONFIRMED';
+    !pendingCommandId && (booking.state === 'REQUESTED' || booking.state === 'CONFIRMED');
 
-  const [dateStr, slotType] = booking.slotId.split('-');
-  const isDinner = slotType === 'dinner';
+  const isDinner = booking.slotId.endsWith('-dinner');
+  const dateStr = booking.slotId.slice(0, 10);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Top Navigation & Action Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
+      <div className="app-page-header flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+        <div className="flex items-center gap-4 min-w-0">
           <Link
             to="/bookings"
-            className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition bg-white"
-            title="Quay lại danh sách"
+            className="site-button site-button-secondary site-button-compact shrink-0"
+            title="Back to reservations"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-slate-400">
-                Mã: {booking.bookingId}
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold border border-blue-200">
-                v{booking.version}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5">
-              Vé Đặt Chỗ Ẩm Thực
+          <div className="min-w-0">
+            <h1 className="app-page-title">
+              Your reservation
             </h1>
+            <p className="app-meta mt-2 break-all">Reference: {booking.bookingId}</p>
           </div>
         </div>
 
@@ -179,14 +188,16 @@ export const BookingDetailPage: React.FC = () => {
               slotId: booking.slotId,
               partySize: booking.partySize,
               tableId: booking.tableId,
+                restaurantName: restaurant?.name,
+                address: restaurant?.address,
             })}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-blue-50/50 hover:border-blue-200 text-slate-700 text-xs font-bold transition shadow-xs"
-            title="Thêm vào Google Calendar"
+            className="site-button site-button-secondary site-button-compact"
+            title="Add to Google Calendar"
           >
-            <Calendar className="w-3.5 h-3.5 text-blue-600" />
-            Lịch Google
+            <Calendar className="w-3.5 h-3.5 text-brand-600" />
+            Google Calendar
           </a>
 
           {/* Download .ICS file */}
@@ -197,21 +208,23 @@ export const BookingDetailPage: React.FC = () => {
                 slotId: booking.slotId,
                 partySize: booking.partySize,
                 tableId: booking.tableId,
+                restaurantName: restaurant?.name,
+                address: restaurant?.address,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-blue-50/50 hover:border-blue-200 text-slate-700 text-xs font-bold transition shadow-xs"
-            title="Tải file lịch .ics cho Apple Calendar / Outlook"
+            className="site-button site-button-secondary site-button-compact"
+            title="Download a calendar file for Apple Calendar or Outlook"
           >
-            <Download className="w-3.5 h-3.5 text-blue-600" />
-            Tải file .ics
+            <Download className="w-3.5 h-3.5 text-brand-600" />
+            Download .ics
           </button>
 
           {/* Refresh button */}
           <button
             onClick={() => fetchDetails(false)}
             disabled={isRefreshing}
-            className="p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition"
-            title="Làm mới trạng thái"
+            className="site-button site-button-secondary site-button-compact"
+            title="Refresh status"
           >
             <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -220,10 +233,10 @@ export const BookingDetailPage: React.FC = () => {
           {canCancel && (
             <button
               onClick={() => setIsCancelModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold transition shadow-xs"
+              className="site-button site-button-danger site-button-compact"
             >
               <XCircle className="w-3.5 h-3.5" />
-              Yêu cầu hủy
+              Request cancellation
             </button>
           )}
         </div>
@@ -237,7 +250,7 @@ export const BookingDetailPage: React.FC = () => {
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : activeCommand.status === 'REJECTED'
               ? 'bg-rose-50 border-rose-200 text-rose-900'
-              : 'bg-blue-50 border-blue-200 text-blue-900'
+              : 'bg-brand-50 border-brand-200 text-brand-900'
           }`}
         >
           <div className="flex items-center gap-3">
@@ -249,137 +262,116 @@ export const BookingDetailPage: React.FC = () => {
               <LoadingSpinner size="sm" />
             )}
             <div>
-              <p className="font-bold text-sm">
-                Lệnh hủy ({activeCommand.commandId.slice(0, 8)}...):{' '}
-                <span className="uppercase">{activeCommand.status}</span>
+              <p className="font-semibold text-sm">
+                Cancellation request ({activeCommand.commandId.slice(0, 8)}...):{' '}
+                <span>{activeCommand.status.charAt(0) + activeCommand.status.slice(1).toLowerCase()}</span>
               </p>
               {activeCommand.reason && (
-                <p className="text-xs mt-0.5 opacity-90">{activeCommand.reason}</p>
+                <p className="text-sm mt-0.5 opacity-90">{activeCommand.reason}</p>
               )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Minimalist & Luminous Dining Pass Ticket */}
-      <div className="bg-white rounded-3xl border border-blue-100 shadow-md overflow-hidden">
-        {/* Ticket Top Ribbon: Fresh Blue Gradient */}
-        <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      {/* Reservation details */}
+      {booking.depositRequired && <DepositPanel key={booking.bookingId} bookingId={booking.bookingId} allowTransfer={booking.state === 'REQUESTED'} />}
+      <div className="app-panel overflow-hidden">
+        <div className="p-6 sm:p-8 border-b border-ink-100 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-widest text-blue-100 font-bold block">
-              GourmetTable Official Dining Pass
-            </span>
-            <h2 className="text-2xl font-black tracking-tight text-white mt-1">
-              GourmetTable Restaurant Đà Nẵng
+            <h2 className="app-section-title">
+              {restaurant?.name || 'Restaurant'}
             </h2>
-            <div className="flex items-center gap-2 text-xs text-blue-100 mt-1">
-              <MapPin className="w-3.5 h-3.5 text-blue-200" />
-              <span>Bạch Đằng, Hải Châu, Đà Nẵng • 0236 888 999</span>
-            </div>
+            {restaurant && <div className="app-meta flex items-start gap-2 mt-2">
+              <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{[restaurant.address, restaurant.phone].filter(Boolean).join(', ')}</span>
+            </div>}
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] text-blue-100 font-mono block uppercase">Trạng thái hiện tại</span>
+            <span className="app-meta block">Current status</span>
             <div className="mt-1">
               <StateBadge state={booking.state} size="lg" />
             </div>
           </div>
         </div>
 
-        {/* Ticket Details Body */}
-        <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-4 gap-6 text-xs text-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+        <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 text-sm text-ink-700">
           {/* Col 1: Date & Time */}
-          <div className="space-y-1.5 pt-4 md:pt-0">
-            <span className="text-slate-400 block text-[11px] uppercase font-bold tracking-wider">
-              Thời gian
+          <div className="space-y-2 min-w-0">
+            <span className="app-label block">
+              Dining time
             </span>
-            <div className="text-base font-extrabold text-slate-900">
+            <div className="text-base font-semibold text-ink-900">
               {dateStr}
             </div>
-            <div className="text-xs font-bold text-blue-700 flex items-center gap-1">
+            <div className="text-sm font-semibold text-brand-700 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
-              <span>{isDinner ? 'Ca Tối (18:00 - 19:30)' : 'Ca Trưa (11:30 - 13:00)'}</span>
+              <span>{isDinner ? "Dinner (18:00–19:30)" : "Lunch (11:30–13:00)"}</span>
             </div>
           </div>
 
           {/* Col 2: Party & Table */}
-          <div className="space-y-1.5 pt-4 md:pt-0 md:pl-6">
-            <span className="text-slate-400 block text-[11px] uppercase font-bold tracking-wider">
-              Số khách & Bàn
+          <div className="space-y-2 min-w-0">
+            <span className="app-label block">
+              Guests and table
             </span>
-            <div className="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-slate-400" />
-              <span>{booking.partySize} khách</span>
+            <div className="text-base font-semibold text-ink-900 flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-ink-500" />
+              <span>{formatGuests(booking.partySize)}</span>
             </div>
-            <div className="text-xs font-semibold text-slate-600">
+            <div className="text-sm font-semibold text-ink-600">
               {booking.tableId ? (
                 <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
-                  <Utensils className="w-3 h-3" /> Bàn: {booking.tableId}
+                  <Utensils className="w-3 h-3" /> Tables: {booking.tableIds?.join(', ') || booking.tableId}
                 </span>
               ) : (
-                <span className="text-slate-400 italic">Đang chờ Lễ tân xếp bàn</span>
+                <span className="text-ink-500 font-normal">{booking.requestedTableIds?.length ? `Requested seating: ${booking.requestedTableIds.join(', ')}. Awaiting confirmation.` : 'A table will be assigned when the restaurant confirms your request.'}</span>
               )}
             </div>
           </div>
 
           {/* Col 3: Contact & Note */}
-          <div className="space-y-1.5 pt-4 md:pt-0 md:pl-6">
-            <span className="text-slate-400 block text-[11px] uppercase font-bold tracking-wider">
-              Liên hệ & Yêu cầu
+          <div className="space-y-2 min-w-0">
+            <span className="app-label block">
+              Contact details and requests
             </span>
-            <div className="font-semibold text-slate-900 text-xs">
-              {booking.contactPhone ? `SĐT: ${booking.contactPhone}` : 'Không có SĐT'}
+            <div className="font-semibold text-ink-900 text-sm">
+              {booking.contactPhone ? `Phone: ${booking.contactPhone}` : "No phone number provided"}
             </div>
-            <p className="text-[11px] text-slate-500 italic line-clamp-2">
-              {booking.note || 'Không có ghi chú thêm'}
+            <p className="app-meta break-words">
+              {booking.note || "No additional notes"}
             </p>
           </div>
 
-          {/* Col 4: QR & Verifiable Token */}
-          <div className="space-y-2 pt-4 md:pt-0 md:pl-6 flex flex-col items-start justify-between">
-            <div>
-              <span className="text-slate-400 block text-[11px] uppercase font-bold tracking-wider">
-                Mã QR Check-in
+          <div className="space-y-2 min-w-0">
+              <span className="app-label block">
+                Reservation reference
               </span>
-              <div className="mt-1 flex items-center gap-2">
-                <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center border border-blue-200">
-                  <QrCode className="w-8 h-8" />
-                </div>
-                <div className="text-[10px] font-mono text-slate-400">
-                  <div>SUBMITTED</div>
-                  <div className="font-bold text-blue-700">EDA HƯỚNG 2</div>
-                </div>
-              </div>
-            </div>
+              <p className="text-sm text-ink-900 break-all">{booking.bookingId}</p>
+              <p className="app-meta">Version {booking.version}</p>
           </div>
         </div>
 
-        {/* Ticket Bottom Footer Notice */}
-        <div className="bg-blue-50/60 p-4 sm:px-8 border-t border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-blue-600 shrink-0" />
+        <div className="p-6 sm:px-8 border-t border-ink-100 text-sm text-ink-600">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="w-4 h-4 text-brand-600 shrink-0" />
             <span>
-              Quy định hủy: Miễn phí trước giờ bắt đầu ca tối thiểu 120 phút. Quá 15 phút sau giờ hẹn không đến sẽ tính No-Show.
+              Cancellation requests must be sent at least 120 minutes before your dining time. Guests arriving more than 15 minutes late may be marked as no-shows.
             </span>
           </div>
-          <span className="font-mono text-[11px] text-blue-700 font-semibold">
-            AggregateVersion: v{booking.version}
-          </span>
         </div>
       </div>
 
-      {/* Event-Driven Timeline View */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+      {/* Reservation history */}
+      <div className="app-panel p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between pb-4 border-b border-ink-100">
           <div>
-            <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-              Kiểm toán luồng sự kiện
-            </span>
-            <h3 className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
-              Lịch Trình Sự Kiện (Tracking Timeline)
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Dữ liệu append-only lấy trực tiếp từ Tracking Service kèm tính năng phát hiện thiếu phiên bản (Gap Detection).
+            <h2 className="app-section-title">
+              Reservation history
+            </h2>
+            <p className="text-sm text-ink-500 mt-0.5">
+              Follow the status of your reservation here. Some updates may take a moment to appear.
             </p>
           </div>
         </div>
@@ -391,29 +383,29 @@ export const BookingDetailPage: React.FC = () => {
       <Modal
         isOpen={isCancelModalOpen}
         onClose={() => setIsCancelModalOpen(false)}
-        title="Yêu cầu hủy đặt bàn"
-        description="Gửi lệnh hủy bất đồng bộ đến Operations Service theo quy tắc Cutoff 120 phút"
+        title="Request a cancellation"
+        description="Send a cancellation request for the restaurant to review."
       >
         <form onSubmit={handleRequestCancel} className="space-y-4">
-          <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-slate-700 text-xs">
-            <p className="font-bold text-blue-800">Lưu ý quy định thời gian:</p>
+          <div className="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 text-ink-700 text-sm">
+            <p className="font-semibold text-brand-800">Before you cancel</p>
             <p className="mt-0.5 leading-relaxed">
-              Lệnh hủy chỉ được chấp thuận nếu thời điểm gửi cách thời gian bắt đầu ca ít nhất 120 phút. 
-              Nếu quá hạn, hệ thống sẽ tự động từ chối (409 CANCELLATION_REJECTED).
+              You can request a cancellation at least 120 minutes before your dining time. Requests sent after this deadline will be declined.
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-              Lý do hủy đặt bàn (Bắt buộc)
+            <label htmlFor="cancellation-reason" className="app-label block mb-2">
+              Reason for cancelling (required)
             </label>
             <textarea
+              id="cancellation-reason"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="VD: Thay đổi lịch trình công tác, có việc gia đình đột xuất..."
+              placeholder="For example: My plans have changed."
               required
               rows={3}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="app-input"
             />
           </div>
 
@@ -421,22 +413,22 @@ export const BookingDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCancelModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
+              className="site-button site-button-secondary"
             >
-              Đóng
+              Close
             </button>
             <button
               type="submit"
               disabled={isCancelling}
-              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-xs disabled:opacity-50 flex items-center gap-1.5"
+              className="site-button site-button-danger"
             >
               {isCancelling ? (
                 <>
                   <LoadingSpinner size="sm" />
-                  Đang gửi lệnh...
+                  Sending request…
                 </>
               ) : (
-                'Xác nhận gửi yêu cầu hủy'
+                "Send cancellation request"
               )}
             </button>
           </div>

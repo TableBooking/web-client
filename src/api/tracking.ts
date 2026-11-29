@@ -1,8 +1,10 @@
 import { apiClient } from './client';
+import { features } from '../config';
 import type { Timeline, TimelineEntry, Reservation } from '../types';
 
 export const trackingApi = {
-  async getTimeline(bookingId: string): Promise<Timeline> {
+  async getTimeline(bookingId: string): Promise<Timeline | null> {
+    if (!features.tracking) return null;
     const res = await apiClient.get(`/tracking/bookings/${bookingId}/timeline`);
     const data = res.data;
     const rawList = data.events || data.timeline || [];

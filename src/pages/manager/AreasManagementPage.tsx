@@ -5,7 +5,7 @@ import { toast } from '../../stores/toastStore';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
 import type { Area } from '../../types';
-import { Layers, Plus, Edit2, Grid3X3 } from 'lucide-react';
+import { Plus, Edit2, Grid3X3 } from 'lucide-react';
 
 export const AreasManagementPage: React.FC = () => {
   const [areas, setAreas] = useState<Area[]>([]);
@@ -42,7 +42,7 @@ export const AreasManagementPage: React.FC = () => {
   const handleCreateArea = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAreaId.trim() || !newAreaName.trim()) {
-      toast.warning('Vui lòng nhập đầy đủ mã và tên khu vực');
+      toast.warning("Enter an area ID and name.");
       return;
     }
 
@@ -53,13 +53,13 @@ export const AreasManagementPage: React.FC = () => {
         name: newAreaName.trim(),
         active: true,
       });
-      toast.success(`Đã thêm khu vực ${newAreaName.trim()}!`);
+      toast.success(`Added dining area ${newAreaName.trim()}!`);
       setIsAddModalOpen(false);
       setNewAreaId('');
       setNewAreaName('');
       fetchAreas();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể tạo khu vực');
+      toast.error(err.message || "We couldn’t add the dining area. Please try again.");
     } finally {
       setIsSubmittingAdd(false);
     }
@@ -81,92 +81,84 @@ export const AreasManagementPage: React.FC = () => {
         name: editName.trim() || undefined,
         active: editActive,
       });
-      toast.success(`Cập nhật khu vực ${editingArea.id} thành công!`);
+      toast.success(`Updated dining area ${editingArea.id} successfully.`);
       setEditingArea(null);
       fetchAreas();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể cập nhật khu vực');
+      toast.error(err.message || "We couldn’t update the dining area. Please try again.");
     } finally {
       setIsSubmittingEdit(false);
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-            Quản trị không gian
-          </span>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mt-1">
-            Quản lý Khu vực (Dining Areas)
+          <h1 className="app-page-title">
+            Dining areas
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Thiết lập danh mục các không gian phòng tiệc, sảnh chính, sân vườn
+          <p className="app-meta mt-2">
+            Manage the restaurant’s dining rooms, garden, and private areas.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/manager/tables"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-semibold hover:bg-gray-50 transition"
+            className="site-button site-button-secondary"
           >
-            <Grid3X3 className="w-4 h-4 text-gray-500" />
-            Quản lý Bàn ăn
+            <Grid3X3 className="w-4 h-4 text-ink-500" />
+            Manage tables
           </Link>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
+            className="site-button site-button-primary"
           >
             <Plus className="w-4 h-4" />
-            Thêm khu vực mới
+            Add dining area
           </button>
         </div>
       </div>
 
       {isLoading ? (
-        <LoadingSpinner size="lg" label="Đang tải danh sách khu vực..." className="py-20" />
+        <LoadingSpinner size="lg" label="Loading dining areas…" className="py-20" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {areas.map((area) => (
             <div
               key={area.id}
-              className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="app-panel p-6 hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-800">
+                  <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-ink-100 text-ink-800">
                     ID: {area.id}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+                    className={`inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full ${
                       area.active
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-rose-50 text-rose-700'
                     }`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        area.active ? 'bg-emerald-500' : 'bg-rose-500'
-                      }`}
-                    />
-                    {area.active ? 'Hoạt động' : 'Đã khóa'}
+                    {area.active ? "Active" : "Inactive"}
                   </span>
                 </div>
 
-                <h3 className="font-bold text-gray-900 text-lg">{area.name}</h3>
-                <p className="text-xs text-gray-500 mt-1">
-                  Khu vực phục vụ khách cho cả 2 ca trưa và ca tối.
+                <h3 className="app-section-title text-ink-900">{area.name}</h3>
+                <p className="text-sm text-ink-500 mt-1">
+                  Available for lunch and dinner service.
                 </p>
               </div>
 
-              <div className="mt-6 pt-3 border-t border-gray-100 flex items-center justify-end">
+              <div className="mt-6 pt-3 border-t border-ink-100 flex items-center justify-end">
                 <button
                   onClick={() => openEditModal(area)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-blue-600 transition"
+                  className="site-button site-button-secondary"
                 >
-                  <Edit2 className="w-3.5 h-3.5" /> Sửa thông tin
+                  <Edit2 className="w-3.5 h-3.5" /> Edit details
                 </button>
               </div>
             </div>
@@ -178,51 +170,53 @@ export const AreasManagementPage: React.FC = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Thêm khu vực mới"
+        title="Add dining area"
       >
         <form onSubmit={handleCreateArea} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Mã khu vực (ID) <span className="text-rose-600">*</span>
+            <label htmlFor="new-area-id" className="app-label block text-ink-700 mb-1.5">
+              Area ID <span className="text-rose-600">*</span>
             </label>
             <input
+              id="new-area-id"
               type="text"
               value={newAreaId}
               onChange={(e) => setNewAreaId(e.target.value)}
               required
-              placeholder="Ví dụ: terrace, rooftop, vip..."
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono lowercase"
+              placeholder="For example: terrace, rooftop, vip"
+              className="app-input w-full"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Tên gọi khu vực <span className="text-rose-600">*</span>
+            <label htmlFor="new-area-name" className="app-label block text-ink-700 mb-1.5">
+              Area name <span className="text-rose-600">*</span>
             </label>
             <input
+              id="new-area-name"
               type="text"
               value={newAreaName}
               onChange={(e) => setNewAreaName(e.target.value)}
               required
-              placeholder="Ví dụ: Sân thượng ngoài trời"
-              className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="For example: Rooftop terrace"
+              className="app-input w-full"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              className="site-button site-button-secondary"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmittingAdd}
-              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+              className="site-button site-button-primary disabled:opacity-50"
             >
-              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : 'Tạo khu vực'}
+              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : "Create area"}
             </button>
           </div>
         </form>
@@ -233,19 +227,20 @@ export const AreasManagementPage: React.FC = () => {
         <Modal
           isOpen={true}
           onClose={() => setEditingArea(null)}
-          title={`Sửa khu vực ${editingArea.id}`}
+          title={`Edit dining area ${editingArea.id}`}
         >
           <form onSubmit={handleUpdateArea} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Tên gọi khu vực
+              <label htmlFor="edit-name" className="app-label block text-ink-700 mb-1.5">
+                Area name
               </label>
               <input
+                id="edit-name"
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 required
-                className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="app-input w-full"
               />
             </div>
 
@@ -255,27 +250,27 @@ export const AreasManagementPage: React.FC = () => {
                 id="editAreaActive"
                 checked={editActive}
                 onChange={(e) => setEditActive(e.target.checked)}
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-ink-300 text-brand-600 focus:ring-brand-500"
               />
-              <label htmlFor="editAreaActive" className="text-sm font-medium text-gray-700">
-                Khu vực đang mở phục vụ (Active)
+              <label htmlFor="editAreaActive" className="app-label text-ink-700">
+                Open for service
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingArea(null)}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+                className="site-button site-button-secondary"
               >
-                Hủy
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmittingEdit}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                className="site-button site-button-primary disabled:opacity-50"
               >
-                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : 'Lưu cập nhật'}
+                {isSubmittingEdit ? <LoadingSpinner size="sm" /> : "Save changes"}
               </button>
             </div>
           </form>

@@ -6,15 +6,10 @@ import { Modal } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
 import type { User, PageMeta } from '../../types';
 import {
-  Users,
   UserPlus,
   Mail,
   User as UserIcon,
   Lock,
-  RotateCw,
-  ShieldAlert,
-  UserCheck,
-  UserX,
 } from 'lucide-react';
 
 export const StaffManagementPage: React.FC = () => {
@@ -55,7 +50,7 @@ export const StaffManagementPage: React.FC = () => {
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      toast.warning('Mật khẩu tối thiểu 8 ký tự');
+      toast.warning("Use a password with at least 8 characters.");
       return;
     }
 
@@ -66,14 +61,14 @@ export const StaffManagementPage: React.FC = () => {
         fullName: fullName.trim(),
         password,
       });
-      toast.success(`Tạo tài khoản lễ tân cho ${fullName.trim()} thành công!`);
+      toast.success(`Created staff account for ${fullName.trim()} successfully.`);
       setIsAddModalOpen(false);
       setEmail('');
       setFullName('');
       setPassword('Demo123!');
       fetchStaff();
     } catch (err: any) {
-      toast.error(err.message || 'Không thể tạo tài khoản nhân viên');
+      toast.error(err.message || "We couldn’t create the staff account. Please try again.");
     } finally {
       setIsSubmittingAdd(false);
     }
@@ -83,106 +78,94 @@ export const StaffManagementPage: React.FC = () => {
     try {
       await authApi.updateAccountStatus(user.id, !user.active);
       toast.success(
-        `Đã ${user.active ? 'khóa' : 'mở khóa'} tài khoản của ${user.fullName}`
+        `Account ${user.active ? 'deactivated' : 'reactivated'} for ${user.fullName}.`
       );
       fetchStaff();
     } catch (err: any) {
-      toast.error(err.message || 'Lỗi khi cập nhật trạng thái');
+      toast.error(err.message || "We couldn’t update the account status. Please try again.");
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-            Quản trị nhân sự
-          </span>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mt-1">
-            Quản lý Nhân sự Lễ tân (Staff)
+          <h1 className="app-page-title">
+            Staff accounts
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Tạo tài khoản lễ tân, quản lý quyền điều phối và khóa/mở tài khoản
+          <p className="app-meta mt-2">
+            Create staff accounts and manage access to reservation operations.
           </p>
         </div>
 
         <button
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
+          className="site-button site-button-primary"
         >
           <UserPlus className="w-4 h-4" />
-          Thêm nhân viên mới
+          Add staff member
         </button>
       </div>
 
       {isLoading ? (
-        <LoadingSpinner size="lg" label="Đang tải danh sách nhân viên..." className="py-20" />
+        <LoadingSpinner size="lg" label="Loading staff accounts…" className="py-20" />
       ) : (
-        <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
+        <div className="app-panel overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-gray-600">
-              <thead className="bg-gray-50/70 border-b border-gray-100 text-[11px] uppercase tracking-wider font-semibold text-gray-500">
+            <table className="app-table w-full text-left text-sm text-ink-600">
+              <thead className="bg-ink-50/70 border-b border-ink-100 text-sm font-semibold text-ink-500">
                 <tr>
-                  <th className="px-6 py-4">Nhân viên</th>
+                  <th className="px-6 py-4">Staff member</th>
                   <th className="px-6 py-4">Email</th>
-                  <th className="px-6 py-4">Vai trò</th>
-                  <th className="px-6 py-4">Trạng thái</th>
-                  <th className="px-6 py-4 text-right">Hành động</th>
+                  <th className="px-6 py-4">Role</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
+              <tbody className="divide-y divide-ink-100 font-medium">
                 {staffList.map((st) => (
-                  <tr key={st.id} className="hover:bg-gray-50/60 transition">
+                  <tr key={st.id} className="hover:bg-ink-50/60 transition">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm">
+                        <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-semibold text-sm">
                           {st.fullName.charAt(0)}
                         </div>
                         <div>
-                          <div className="font-bold text-gray-900">{st.fullName}</div>
-                          <div className="text-[11px] font-mono text-gray-400">
+                          <div className="font-semibold text-ink-900">{st.fullName}</div>
+                          <div className="text-sm tabular-nums text-ink-500">
                             ID: {st.id.slice(0, 8)}...
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4 font-mono text-xs text-gray-700">{st.email}</td>
+                    <td className="px-6 py-4 tabular-nums text-sm text-ink-700">{st.email}</td>
 
                     <td className="px-6 py-4">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                      <span className="px-2.5 py-1 rounded-full text-sm font-semibold bg-brand-50 text-brand-800 border border-brand-200">
                         {st.role}
                       </span>
                     </td>
 
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                        className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1 rounded-full ${
                           st.active
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            st.active ? 'bg-emerald-500' : 'bg-rose-500'
-                          }`}
-                        />
-                        {st.active ? 'Đang hoạt động' : 'Đã bị khóa'}
+                        {st.active ? "Active" : "Inactive"}
                       </span>
                     </td>
 
                     <td className="px-6 py-4 text-right">
                       <button
                         onClick={() => handleToggleStatus(st)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                          st.active
-                            ? 'text-rose-700 bg-rose-50 hover:bg-rose-100'
-                            : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                        }`}
+                        className={`site-button site-button-compact ${st.active ? 'site-button-danger' : 'site-button-secondary'}`}
                       >
-                        {st.active ? 'Khóa tài khoản' : 'Kích hoạt lại'}
+                        {st.active ? "Deactivate account" : "Reactivate account"}
                       </button>
                     </td>
                   </tr>
@@ -199,75 +182,78 @@ export const StaffManagementPage: React.FC = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Thêm nhân viên lễ tân mới"
-        description="Tài khoản mới sẽ có quyền STAFF để truy cập bảng điều phối và xử lý đơn."
+        title="Add a staff member"
+        description="Staff accounts can manage reservations and service actions."
       >
         <form onSubmit={handleCreateStaff} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Họ và tên nhân viên <span className="text-rose-600">*</span>
+            <label htmlFor="full-name" className="app-label block text-ink-700 mb-1.5">
+              Staff member’s full name <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
-              <UserIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <UserIcon className="w-4 h-4 text-ink-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="full-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                placeholder="Nguyễn Thị Lễ Tân"
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Alex Morgan"
+                className="app-input w-full pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Email đăng nhập <span className="text-rose-600">*</span>
+            <label htmlFor="email" className="app-label block text-ink-700 mb-1.5">
+              Email address <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-ink-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="letan@example.test"
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="app-input w-full pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Mật khẩu khởi tạo <span className="text-rose-600">*</span>
+            <label htmlFor="password" className="app-label block text-ink-700 mb-1.5">
+              Initial password <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-ink-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="password"
                 type="text"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Demo123!"
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className="app-input w-full pl-10"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50"
+              className="site-button site-button-secondary"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmittingAdd}
-              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+              className="site-button site-button-primary disabled:opacity-50"
             >
-              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : 'Tạo nhân viên'}
+              {isSubmittingAdd ? <LoadingSpinner size="sm" /> : "Create staff account"}
             </button>
           </div>
         </form>

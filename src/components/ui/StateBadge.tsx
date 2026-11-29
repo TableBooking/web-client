@@ -29,68 +29,68 @@ export const STATE_CONFIG: Record<
   }
 > = {
   REQUESTED: {
-    label: 'Chờ duyệt',
+    label: "Pending confirmation",
     bg: 'bg-amber-50',
     text: 'text-amber-700',
     border: 'border-amber-200',
     icon: Clock,
-    description: 'Yêu cầu đang chờ lễ tân xác nhận và xếp bàn',
+    description: "Your request is waiting for the restaurant to confirm a table.",
   },
   CONFIRMED: {
-    label: 'Đã xác nhận',
-    bg: 'bg-blue-50',
-    text: 'text-blue-700',
-    border: 'border-blue-200',
+    label: "Confirmed",
+    bg: 'bg-brand-50',
+    text: 'text-brand-700',
+    border: 'border-brand-200',
     icon: CheckCircle,
-    description: 'Đã duyệt và phân bổ bàn thành công',
+    description: "Your reservation is confirmed and a table has been assigned.",
   },
   CHECKED_IN: {
-    label: 'Đã check-in',
+    label: "Checked in",
     bg: 'bg-sky-50',
     text: 'text-sky-700',
     border: 'border-sky-200',
     icon: UserCheck,
-    description: 'Khách đã có mặt tại nhà hàng',
+    description: "The guests have arrived at the restaurant.",
   },
   SEATED: {
-    label: 'Đang dùng bữa',
+    label: "Seated",
     bg: 'bg-purple-50',
     text: 'text-purple-700',
     border: 'border-purple-200',
     icon: Utensils,
-    description: 'Khách đã vào bàn phục vụ',
+    description: "The guests are seated and their meal is in progress.",
   },
   COMPLETED: {
-    label: 'Hoàn tất',
+    label: "Completed",
     bg: 'bg-emerald-50',
     text: 'text-emerald-700',
     border: 'border-emerald-200',
     icon: CheckCircle2,
-    description: 'Bữa ăn đã kết thúc',
+    description: "The meal is complete.",
   },
   CANCELLED: {
-    label: 'Đã hủy',
-    bg: 'bg-gray-100',
-    text: 'text-gray-700',
-    border: 'border-gray-300',
+    label: "Cancelled",
+    bg: 'bg-ink-100',
+    text: 'text-ink-700',
+    border: 'border-ink-300',
     icon: XCircle,
-    description: 'Đặt bàn đã được hủy hợp lệ',
+    description: "The reservation has been cancelled.",
   },
   REJECTED: {
-    label: 'Từ chối',
+    label: "Declined",
     bg: 'bg-rose-50',
     text: 'text-rose-700',
     border: 'border-rose-200',
     icon: AlertOctagon,
-    description: 'Lễ tân từ chối vì hết bàn hoặc không phù hợp',
+    description: "The restaurant could not accept this reservation request.",
   },
   NO_SHOW: {
-    label: 'Không đến (No-show)',
+    label: "No-show",
     bg: 'bg-stone-100',
     text: 'text-stone-700',
     border: 'border-stone-300',
     icon: UserX,
-    description: 'Khách quá giờ chờ và không có mặt',
+    description: "The guests did not arrive within the check-in window.",
   },
 };
 
@@ -101,9 +101,9 @@ export const StateBadge: React.FC<StateBadgeProps> = ({
 }) => {
   if (!state || !STATE_CONFIG[state]) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
+      <span className="app-status inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ink-100 text-ink-600 border border-ink-200">
         <Clock className="w-3.5 h-3.5 animate-pulse" />
-        Đang xử lý (QUEUED)
+        Processing request
       </span>
     );
   }
@@ -125,7 +125,7 @@ export const StateBadge: React.FC<StateBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full border transition-all ${config.bg} ${config.text} ${config.border} ${sizeClasses[size]}`}
+      className={`app-status inline-flex items-center rounded-full border transition-colors ${config.bg} ${config.text} ${config.border} ${sizeClasses[size]}`}
       title={config.description}
     >
       {showIcon && <IconComponent className={iconSizes[size]} />}

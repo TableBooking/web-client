@@ -1,3 +1,4 @@
+import { formatGuests } from '../../utils/format.ts';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { operationsApi } from '../../api/operations';
@@ -6,7 +7,6 @@ import type { StatsSummary, Table } from '../../types';
 import {
   Calendar,
   RotateCw,
-  Users,
   CheckCircle,
   Clock,
   UserCheck,
@@ -54,37 +54,35 @@ export const DashboardPage: React.FC = () => {
   const totalCapacity = tables.reduce((acc, t) => acc + (t.active ? t.capacity : 0), 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="site-container app-content space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="app-page-header">
         <div>
-          <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-            Báo cáo tổng quan
-          </span>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-            Dashboard Vận Hành Nhà Hàng
+          <h1 className="app-page-title">
+            Restaurant dashboard
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Thống kê tiến độ phục vụ, tỷ lệ bàn và phân bổ trạng thái theo ngày
+          <p className="app-meta mt-2">
+            See daily reservations, service progress, and seating capacity.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Calendar className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Calendar className="w-4 h-4 text-brand-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="date"
+              aria-label="Dining date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              className="app-input pl-10"
             />
           </div>
 
           <button
             onClick={() => fetchDashboardData(false)}
             disabled={isRefreshing}
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
-            title="Làm mới thống kê"
+            className="site-button site-button-secondary site-button-icon"
+            title="Refresh statistics"
           >
             <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -92,55 +90,55 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <LoadingSpinner size="lg" label="Đang tải dữ liệu dashboard..." className="py-24" />
+        <LoadingSpinner size="lg" label="Loading dashboard…" className="py-24" />
       ) : !stats ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-slate-200">
-          <p className="text-slate-500 text-sm">Không thể tải dữ liệu thống kê cho ngày này.</p>
+        <div className="app-panel text-center py-20">
+          <p className="text-ink-500 text-sm">We couldn’t load statistics for this date. Please try again.</p>
         </div>
       ) : (
         <>
           {/* Top Quick Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="app-panel p-6 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-slate-500">Tổng đặt bàn</p>
-                <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{stats.total}</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Ngày {date}</p>
+                <p className="app-label text-ink-500">Total reservations</p>
+                <p className="app-stat-value text-ink-900 mt-1">{stats.total}</p>
+                <p className="text-sm text-ink-500 mt-0.5">Date: {date}</p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div className="app-panel p-6 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-slate-500">Đã xác nhận</p>
-                <h3 className="text-3xl font-extrabold text-blue-600 mt-1">{stats.confirmed}</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Đã phân bàn thành công</p>
+                <p className="app-label text-ink-500">Confirmed</p>
+                <p className="app-stat-value text-brand-600 mt-1">{stats.confirmed}</p>
+                <p className="text-sm text-ink-500 mt-0.5">Table assigned</p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                 <CheckCircle className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div className="app-panel p-6 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-slate-500">Đang phục vụ (Check-in)</p>
-                <h3 className="text-3xl font-extrabold text-sky-600 mt-1">{stats.checkedIn}</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Khách đã có mặt</p>
+                <p className="app-label text-ink-500">Checked in</p>
+                <p className="app-stat-value text-sky-600 mt-1">{stats.checkedIn}</p>
+                <p className="text-sm text-ink-500 mt-0.5">Guests have arrived</p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <UserCheck className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div className="app-panel p-6 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-slate-500">Hoàn tất phục vụ</p>
-                <h3 className="text-3xl font-extrabold text-emerald-600 mt-1">{stats.completed}</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Bữa ăn kết thúc</p>
+                <p className="app-label text-ink-500">Completed</p>
+                <p className="app-stat-value text-emerald-600 mt-1">{stats.completed}</p>
+                <p className="text-sm text-ink-500 mt-0.5">Meal finished</p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
             </div>
@@ -149,24 +147,24 @@ export const DashboardPage: React.FC = () => {
           {/* Breakdown cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Status breakdown progress bars */}
-            <div className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+            <div className="app-panel lg:col-span-2 p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900 text-base">Phân bổ theo trạng thái</h3>
-                <span className="text-xs font-mono text-slate-400">Total: {stats.total} bookings</span>
+                <h3 className="app-section-title text-ink-900">Reservations by status</h3>
+                <span className="text-sm tabular-nums text-ink-500">Total: {stats.total} bookings</span>
               </div>
 
-              <div className="space-y-4 text-xs font-semibold">
+              <div className="space-y-4 text-sm font-semibold">
                 {/* Requested */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
-                    <span className="flex items-center gap-1.5 text-blue-600">
-                      <Clock className="w-3.5 h-3.5" /> Chờ duyệt (REQUESTED)
+                  <div className="flex justify-between text-ink-700 mb-1">
+                    <span className="flex items-center gap-1.5 text-brand-600">
+                      <Clock className="w-3.5 h-3.5" /> Pending confirmation
                     </span>
                     <span>{stats.requested}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-blue-500 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-brand-500 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.requested / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -174,15 +172,15 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Confirmed */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
-                    <span className="flex items-center gap-1.5 text-indigo-600">
-                      <CheckCircle className="w-3.5 h-3.5" /> Đã xác nhận (CONFIRMED)
+                  <div className="flex justify-between text-ink-700 mb-1">
+                    <span className="flex items-center gap-1.5 text-brand-600">
+                      <CheckCircle className="w-3.5 h-3.5" /> Confirmed
                     </span>
                     <span>{stats.confirmed}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-indigo-500 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-brand-500 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.confirmed / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -190,15 +188,15 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Checked in */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
+                  <div className="flex justify-between text-ink-700 mb-1">
                     <span className="flex items-center gap-1.5 text-sky-600">
-                      <UserCheck className="w-3.5 h-3.5" /> Đã check-in (CHECKED_IN)
+                      <UserCheck className="w-3.5 h-3.5" /> Checked in
                     </span>
                     <span>{stats.checkedIn}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-sky-500 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-sky-500 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.checkedIn / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -206,15 +204,19 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Completed */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
+                  <div className="mb-1 flex justify-between text-ink-700"><span className="flex items-center gap-1.5 text-teal-700"><Utensils className="h-3.5 w-3.5" />Seated</span><span>{stats.seated ?? 0}</span></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-ink-100"><div className="h-2.5 bg-teal-500" style={{ width: `${stats.total ? ((stats.seated ?? 0) / stats.total) * 100 : 0}%` }} /></div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-ink-700 mb-1">
                     <span className="flex items-center gap-1.5 text-emerald-600">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Hoàn tất (COMPLETED)
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Completed
                     </span>
                     <span>{stats.completed}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-emerald-500 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-emerald-500 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.completed / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -222,15 +224,15 @@ export const DashboardPage: React.FC = () => {
 
                 {/* Cancelled */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
-                    <span className="flex items-center gap-1.5 text-slate-500">
-                      <XCircle className="w-3.5 h-3.5" /> Đã hủy (CANCELLED)
+                  <div className="flex justify-between text-ink-700 mb-1">
+                    <span className="flex items-center gap-1.5 text-ink-500">
+                      <XCircle className="w-3.5 h-3.5" /> Cancelled
                     </span>
                     <span>{stats.cancelled}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-slate-400 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-ink-400 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.cancelled / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -238,15 +240,19 @@ export const DashboardPage: React.FC = () => {
 
                 {/* No Show */}
                 <div>
-                  <div className="flex justify-between text-slate-700 mb-1">
+                  <div className="mb-1 flex justify-between text-ink-700"><span className="flex items-center gap-1.5 text-rose-700"><XCircle className="h-3.5 w-3.5" />Declined</span><span>{stats.rejected ?? 0}</span></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-ink-100"><div className="h-2.5 bg-rose-500" style={{ width: `${stats.total ? ((stats.rejected ?? 0) / stats.total) * 100 : 0}%` }} /></div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-ink-700 mb-1">
                     <span className="flex items-center gap-1.5 text-stone-500">
-                      <UserX className="w-3.5 h-3.5" /> Vắng mặt (NO_SHOW)
+                      <UserX className="w-3.5 h-3.5" /> No-show
                     </span>
                     <span>{stats.noShow}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-ink-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-stone-500 h-2.5 rounded-full transition-all duration-500"
+                      className="bg-stone-500 h-2.5 rounded-full transition-colors duration-500"
                       style={{ width: `${stats.total ? (stats.noShow / stats.total) * 100 : 0}%` }}
                     />
                   </div>
@@ -255,43 +261,43 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* Restaurant capacity overview */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs flex flex-col justify-between space-y-6">
+            <div className="app-panel p-6 sm:p-8 flex flex-col justify-between space-y-6">
               <div>
-                <h3 className="font-bold text-slate-900 text-base mb-4 flex items-center gap-2">
-                  <Grid3X3 className="w-4 h-4 text-blue-600" />
-                  Hạ tầng & Năng lực phục vụ
+                <h3 className="app-section-title text-ink-900 mb-4 flex items-center gap-2">
+                  <Grid3X3 className="w-4 h-4 text-brand-600" />
+                  Seating capacity
                 </h3>
 
-                <div className="space-y-4 text-xs">
-                  <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
-                    <p className="text-slate-500">Tổng số bàn đang hoạt động</p>
-                    <p className="text-2xl font-extrabold text-blue-900 mt-0.5">
-                      {activeTables} / {totalTables} bàn
+                <div className="space-y-4 text-sm">
+                  <div className="py-3">
+                    <p className="text-ink-500">Active tables</p>
+                    <p className="app-stat-value text-brand-900 mt-0.5">
+                      {activeTables} / {totalTables} tables
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <p className="text-slate-500">Tổng sức chứa tối đa</p>
-                    <p className="text-2xl font-extrabold text-slate-900 mt-0.5">
-                      {totalCapacity} khách cùng ca
+                  <div className="py-3 border-t border-ink-100">
+                    <p className="text-ink-500">Total seating capacity</p>
+                    <p className="app-stat-value text-ink-900 mt-0.5">
+                      {formatGuests(totalCapacity)} per dining time
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2 pt-4 border-t border-slate-100">
+              <div className="space-y-2 pt-4 border-t border-ink-100">
                 <Link
                   to="/staff/reservations"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition"
+                  className="site-button site-button-primary w-full"
                 >
-                  Đến bảng điều phối
+                  Open reservations
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/manager/tables"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition"
+                  className="site-button site-button-secondary w-full"
                 >
-                  Quản lý bàn & khu vực
+                  Manage tables and dining areas
                 </Link>
               </div>
             </div>
