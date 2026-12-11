@@ -11,7 +11,6 @@ export const NotFoundPage: React.FC = () => {
         </div>
         <div>
           <h1 className="app-page-title">Page not found</h1>
-          <p className="app-meta text-ink-600 mt-3">Error 404</p>
           <p className="text-ink-600 mt-3">
             This page may have moved, or the address may be incorrect.
           </p>

@@ -4,6 +4,9 @@ import { toast } from '../../stores/toastStore';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
+import { TableScroll } from '../../components/ui/TableScroll';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadError } from '../../components/ui/LoadError';
 import type { User, PageMeta } from '../../types';
 import {
   UserPlus,
@@ -22,6 +25,7 @@ export const StaffManagementPage: React.FC = () => {
   });
   const [page, setPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Add Staff Modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -32,12 +36,13 @@ export const StaffManagementPage: React.FC = () => {
 
   const fetchStaff = async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const res = await authApi.getStaffList(page, 10);
       setStaffList(res.data);
       setMeta(res.meta);
     } catch {
-      setStaffList([]);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -94,9 +99,6 @@ export const StaffManagementPage: React.FC = () => {
           <h1 className="app-page-title">
             Staff accounts
           </h1>
-          <p className="app-meta mt-2">
-            Create staff accounts and manage access to reservation operations.
-          </p>
         </div>
 
         <button
@@ -110,10 +112,15 @@ export const StaffManagementPage: React.FC = () => {
 
       {isLoading ? (
         <LoadingSpinner size="lg" label="Loading staff accounts…" className="py-20" />
+      ) : loadError ? (
+        <LoadError message="We couldn’t load staff accounts. Please try again." onRetry={fetchStaff} />
+      ) : staffList.length === 0 ? (
+        <EmptyState icon={UserPlus} title="No staff accounts" description="Add a staff member to give them access to reservation operations." />
       ) : (
-        <div className="app-panel overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="app-table w-full text-left text-sm text-ink-600">
+        <div className="app-table-panel">
+          <TableScroll label="Staff accounts">
+            <table className="app-table app-table-staff text-left text-ink-600">
+              <colgroup><col /><col /><col /><col /><col /></colgroup>
               <thead className="bg-ink-50/70 border-b border-ink-100 text-sm font-semibold text-ink-500">
                 <tr>
                   <th className="px-6 py-4">Staff member</th>
@@ -128,19 +135,14 @@ export const StaffManagementPage: React.FC = () => {
                   <tr key={st.id} className="hover:bg-ink-50/60 transition">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-semibold text-sm">
+                        <div className="w-9 h-9 shrink-0 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-semibold text-sm">
                           {st.fullName.charAt(0)}
                         </div>
-                        <div>
-                          <div className="font-semibold text-ink-900">{st.fullName}</div>
-                          <div className="text-sm tabular-nums text-ink-500">
-                            ID: {st.id.slice(0, 8)}...
-                          </div>
-                        </div>
+                        <div className="min-w-0 app-table-copy font-semibold text-ink-900">{st.fullName}</div>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4 tabular-nums text-sm text-ink-700">{st.email}</td>
+                    <td className="app-table-copy px-6 py-4 text-sm text-ink-700">{st.email}</td>
 
                     <td className="px-6 py-4">
                       <span className="px-2.5 py-1 rounded-full text-sm font-semibold bg-brand-50 text-brand-800 border border-brand-200">
@@ -172,7 +174,7 @@ export const StaffManagementPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
           <Pagination meta={meta} onPageChange={(p) => setPage(p)} />
         </div>
@@ -183,7 +185,6 @@ export const StaffManagementPage: React.FC = () => {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Add a staff member"
-        description="Staff accounts can manage reservations and service actions."
       >
         <form onSubmit={handleCreateStaff} className="space-y-4">
           <div>

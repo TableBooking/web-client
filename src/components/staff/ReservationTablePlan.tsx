@@ -31,8 +31,7 @@ export function ReservationTablePlan({ slotId, refreshKey, catalog, onRetryCatal
   const areas = new Map(catalog?.areas.map(area => [area.id, area]));
   const title = `Table plan (${slotId.endsWith('-dinner') ? 'Dinner' : 'Lunch'}, ${slotId.slice(0, 10)})`;
   return <section aria-label={title} className="app-panel space-y-6 p-6 sm:p-8">
-    <div><h3 className="app-section-title text-ink-900">{title}</h3>
-      <p className="app-meta mt-2 max-w-prose text-ink-600">All seating for this dining time, independent of list filters. Completed reservations keep their table for the full dining time.</p></div>
+    <h3 className="app-section-title text-ink-900">{title}</h3>
     {catalog?.error || (!loading && result?.error) ? <LoadError message="We couldn’t load the table plan. Availability is unknown until you try again." onRetry={() => { if (catalog?.error) onRetryCatalog(); setAttempt(value => value + 1); }} />
       : loading ? <LoadingSpinner label="Loading table availability…" className="py-8" />
       : !catalog.tables.length ? <p className="text-sm text-ink-600">No tables or rooms have been configured.</p>

@@ -5,6 +5,8 @@ import { operationsApi } from '../../api/operations';
 import { toast } from '../../stores/toastStore';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadError } from '../../components/ui/LoadError';
 import type { Table, Area } from '../../types';
 import {
   Plus,
@@ -19,6 +21,7 @@ export const TablesManagementPage: React.FC = () => {
   const [tables, setTables] = useState<Table[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Add Table Modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -38,10 +41,11 @@ export const TablesManagementPage: React.FC = () => {
 
   const fetchData = async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const [tData, aData] = await Promise.all([
         operationsApi.getTables(),
-        operationsApi.getAreas().catch(() => []),
+        operationsApi.getAreas(),
       ]);
       setTables(tData);
       setAreas(aData);
@@ -49,7 +53,7 @@ export const TablesManagementPage: React.FC = () => {
         setNewTableAreaId(aData[0].id);
       }
     } catch {
-      setTables([]);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -139,9 +143,6 @@ export const TablesManagementPage: React.FC = () => {
           <h1 className="app-page-title">
             Tables
           </h1>
-          <p className="app-meta mt-2">
-            Manage table IDs, seating capacity, dining areas, and availability.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -165,8 +166,12 @@ export const TablesManagementPage: React.FC = () => {
       {/* Tables Grid */}
       {isLoading ? (
         <LoadingSpinner size="lg" label="Loading tables…" className="py-20" />
+      ) : loadError ? (
+        <LoadError message="We couldn’t load tables and dining areas. Please try again." onRetry={fetchData} />
+      ) : tables.length === 0 ? (
+        <EmptyState icon={Layers} title="No tables" description="Add a table to start planning your restaurant’s seating." />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="app-catalog-grid">
           {tables.map((table) => (
             <div
               key={table.id}
@@ -177,7 +182,7 @@ export const TablesManagementPage: React.FC = () => {
               }`}
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="app-catalog-header">
                   <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-ink-100 text-ink-800">
                     {table.id}
                   </span>
@@ -228,7 +233,6 @@ export const TablesManagementPage: React.FC = () => {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Add table"
-        description="Add a table that staff can assign when confirming a reservation."
       >
         <form onSubmit={handleCreateTable} className="space-y-4">
           <div>

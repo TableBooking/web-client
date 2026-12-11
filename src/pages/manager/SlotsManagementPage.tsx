@@ -3,6 +3,8 @@ import { operationsApi } from '../../api/operations';
 import { toast } from '../../stores/toastStore';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadError } from '../../components/ui/LoadError';
 import type { SlotConfig } from '../../types';
 import {
   Plus,
@@ -12,6 +14,7 @@ import {
 export const SlotsManagementPage: React.FC = () => {
   const [slotConfigs, setSlotConfigs] = useState<SlotConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Add Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -29,11 +32,12 @@ export const SlotsManagementPage: React.FC = () => {
 
   const fetchSlotConfigs = async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const data = await operationsApi.getSlotConfigs();
       setSlotConfigs(data);
-    } catch (err: any) {
-      toast.error(err.message || "We couldn’t load the dining times. Please try again.");
+    } catch {
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -104,9 +108,6 @@ export const SlotsManagementPage: React.FC = () => {
           <h1 className="app-page-title">
             Dining times
           </h1>
-          <p className="app-meta mt-2">
-            Set service start and end times in the restaurant’s local time zone (Asia/Ho_Chi_Minh).
-          </p>
         </div>
 
         <button
@@ -120,18 +121,22 @@ export const SlotsManagementPage: React.FC = () => {
 
       {isLoading ? (
         <LoadingSpinner size="lg" label="Loading dining times…" className="py-20" />
+      ) : loadError ? (
+        <LoadError message="We couldn’t load dining times. Please try again." onRetry={fetchSlotConfigs} />
+      ) : slotConfigs.length === 0 ? (
+        <EmptyState icon={Plus} title="No dining times" description="Add a dining time to define when guests can reserve a table." />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="app-catalog-grid">
           {slotConfigs.map((slot) => (
             <div
               key={slot.code}
               className="app-panel p-6 hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-800 border border-brand-200">
-                    Code: {slot.code}
-                  </span>
+                <div className="app-catalog-header">
+                  <h3 className="app-section-title text-ink-900 capitalize">
+                    {slot.code === 'lunch' ? 'Lunch' : slot.code === 'dinner' ? 'Dinner' : slot.code}
+                  </h3>
                   <span
                     className={`inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full ${
                       slot.active
@@ -143,13 +148,6 @@ export const SlotsManagementPage: React.FC = () => {
                   </span>
                 </div>
 
-                <h3 className="app-section-title text-ink-900 capitalize">
-                  {slot.code === 'lunch'
-                    ? "Lunch"
-                    : slot.code === 'dinner'
-                    ? "Dinner"
-                    : slot.code}
-                </h3>
 
                 <div className="mt-4 p-4 rounded-2xl bg-ink-50 border border-ink-100 flex items-center justify-between text-sm">
                   <div>
@@ -203,7 +201,7 @@ export const SlotsManagementPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="new-starts-at" className="app-label block text-ink-700 mb-1.5">
                 Start time
@@ -259,7 +257,7 @@ export const SlotsManagementPage: React.FC = () => {
           title={`Edit dining time ${editingSlot.code}`}
         >
           <form onSubmit={handleUpdateSlot} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="edit-starts-at" className="app-label block text-ink-700 mb-1.5">
                   Start time

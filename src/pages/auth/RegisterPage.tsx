@@ -54,9 +54,6 @@ export const RegisterPage: React.FC = () => {
             <UtensilsCrossed className="w-7 h-7" />
           </div>
           <h1 className="app-page-title">Create your account</h1>
-          <p className="text-sm text-ink-500 mt-2">
-            Request a table, follow updates, and keep your reservation history in one place.
-          </p>
         </div>
 
         {errorMessage && (

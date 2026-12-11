@@ -28,7 +28,6 @@ export function Footer({ compact = false }: { compact?: boolean }) {
               <UtensilsCrossed className="h-7 w-7" aria-hidden="true" /> GourmetTable
             </Link>
             <h2 className="site-title">A place for<br />good company</h2>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-ink-200">Plan your next meal and make time for the people who matter.</p>
             <Link to="/bookings/new" className="site-button site-button-primary mt-7">Request a table <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
           <div className="grid grid-cols-2 gap-8 pt-2 lg:pt-8">

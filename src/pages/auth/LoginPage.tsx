@@ -56,9 +56,6 @@ export const LoginPage: React.FC = () => {
             <UtensilsCrossed className="w-7 h-7" />
           </div>
           <h1 className="app-page-title">Sign in</h1>
-          <p className="text-sm text-ink-500 mt-2">
-            Sign in to request a table and follow your reservations.
-          </p>
         </div>
 
         {errorMessage && (

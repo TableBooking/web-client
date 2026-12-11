@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { TimelineView } from '../../components/ui/TimelineView';
 import { Pagination } from '../../components/ui/Pagination';
+import { TableScroll } from '../../components/ui/TableScroll';
 import type {
   Reservation,
   BookingState,
@@ -203,9 +204,6 @@ export const ReservationsPage: React.FC = () => {
           <h1 className="app-page-title">
             Reservations
           </h1>
-          <p className="app-meta mt-2">
-            Review requests, assign tables, and keep service moving.
-          </p>
         </div>
 
         {/* View Switcher & Refresh */}
@@ -381,13 +379,14 @@ export const ReservationsPage: React.FC = () => {
               description={`No reservations found for ${date} with the current filters.`}
             />
           ) : (
-            <div className="app-panel overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="app-table w-full text-left text-sm text-ink-700">
+            <div className="app-table-panel">
+              <TableScroll label="Reservations">
+                <table className="app-table app-table-reservations text-left text-ink-700">
+                  <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
                   <thead className="bg-ink-50/80 border-b border-ink-100 text-sm font-semibold text-ink-500">
                     <tr>
-                      <th className="px-5 py-3.5">Reservation and version</th>
-                      <th className="px-5 py-3.5">Dining time and party size</th>
+                      <th className="px-5 py-3.5">Reservation</th>
+                      <th className="px-5 py-3.5">Dining details</th>
                       <th className="px-5 py-3.5">Status</th>
                       <th className="px-5 py-3.5">Assigned table</th>
                       <th className="px-5 py-3.5">Notes</th>
@@ -400,24 +399,19 @@ export const ReservationsPage: React.FC = () => {
                         <tr key={r.bookingId} className="hover:bg-brand-50/40 transition">
                           {/* Booking ID & Version */}
                           <td className="px-5 py-3.5">
-                            <div className="tabular-nums font-semibold text-ink-900">
+                            <div className="tabular-nums font-semibold text-ink-900" title={r.bookingId}>
                               {r.bookingId.slice(0, 8)}...
-                            </div>
-                            <div className="text-sm text-ink-500 tabular-nums">
-                              Version: <span className="font-semibold text-brand-600">v{r.version}</span>
                             </div>
                           </td>
 
                           {/* Slot & Party size */}
                           <td className="px-5 py-3.5">
-                            <div className="font-semibold text-ink-900">{r.slotId}</div>
-                            <div className="text-sm text-ink-500 flex items-center gap-1 mt-0.5">
-                              <Users className="w-3 h-3 text-ink-500" />
+                            <div className="font-semibold text-ink-900 whitespace-nowrap">{r.slotId}</div>
+                            <div className="text-sm text-ink-500 flex items-center gap-1 mt-0.5 whitespace-nowrap">
+                              <Users className="w-3 h-3 shrink-0 text-ink-500" />
                               <span>{formatGuests(r.partySize)}</span>
-                              {r.contactPhone && (
-                                <span className="text-ink-500">Phone: {r.contactPhone}</span>
-                              )}
                             </div>
+                            {r.contactPhone && <div className="app-table-copy text-sm text-ink-500 mt-1">Phone: {r.contactPhone}</div>}
                           </td>
 
                           {/* State Badge */}
@@ -428,7 +422,7 @@ export const ReservationsPage: React.FC = () => {
                           {/* Table Allocation */}
                           <td className="px-5 py-3.5">
                             {r.tableId ? (
-                              <span className="tabular-nums text-sm font-semibold px-2 py-0.5 rounded-lg bg-ink-900 text-white">
+                              <span className="app-table-copy inline-block tabular-nums text-sm font-semibold px-2 py-0.5 rounded-lg bg-ink-900 text-white">
                                 {r.tableIds?.join(', ') || r.tableId}
                               </span>
                             ) : (
@@ -437,15 +431,22 @@ export const ReservationsPage: React.FC = () => {
                           </td>
 
                           {/* Note */}
-                          <td className="px-5 py-3.5 max-w-xs">
-                            <p className="text-sm text-ink-600 truncate">
-                              {r.note || <span className="text-ink-300">Not assigned</span>}
-                            </p>
+                          <td className="px-5 py-3.5">
+                            {r.note && r.note.length > 100 ? (
+                              <details className="app-table-note app-table-copy text-sm text-ink-600">
+                                <summary>
+                                  <span className="app-table-note-preview line-clamp-3">{r.note}</span>
+                                  <span className="app-table-note-more">Read full note</span>
+                                  <span className="app-table-note-less">Collapse note</span>
+                                </summary>
+                                <p>{r.note}</p>
+                              </details>
+                            ) : <p className="app-table-copy text-sm text-ink-600">{r.note || '—'}</p>}
                           </td>
 
                           {/* Actions */}
                           <td className="px-5 py-3.5 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="app-table-actions">
                               {/* 1. Confirm: REQUESTED -> CONFIRMED */}
                               {r.state === 'REQUESTED' && (
                                 <>
@@ -453,16 +454,16 @@ export const ReservationsPage: React.FC = () => {
                                     onClick={() => openActionModal(r, 'confirm')}
                                     className="site-button site-button-compact site-button-primary"
                                   >
-                                    Confirm reservation
+                                    Confirm
                                   </button>
                                   <button
                                     onClick={() => openActionModal(r, 'reject')}
                                     className="site-button site-button-compact site-button-danger"
                                   >
-                                    Decline reservation
+                                    Decline
                                   </button>
                                   <button type="button" onClick={() => openActionModal(r, 'cancel')} className="site-button site-button-compact site-button-secondary">
-                                    Cancel reservation
+                                    Cancel
                                   </button>
                                 </>
                               )}
@@ -536,15 +537,13 @@ export const ReservationsPage: React.FC = () => {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
 
               {meta.totalPages > 1 && (
-                <div className="p-4 border-t border-ink-100">
                   <Pagination
                     meta={meta}
                     onPageChange={(p) => setPage(p)}
                   />
-                </div>
               )}
             </div>
           )}
@@ -559,7 +558,6 @@ export const ReservationsPage: React.FC = () => {
           setCurrentAction(null);
         }}
         title={reservationActionLabel(currentAction)}
-        description={`Update reservation ${activeReservation?.bookingId.slice(0, 8)} (v${activeReservation?.version})`}
       >
         <form onSubmit={handleExecuteAction} className="space-y-4 text-sm text-ink-700">
           {/* Conflict Error Notice if raised */}
@@ -628,7 +626,6 @@ export const ReservationsPage: React.FC = () => {
         isOpen={Boolean(timelineReservation)}
         onClose={() => setTimelineReservation(null)}
         title={`Reservation history — ${timelineReservation?.bookingId.slice(0, 8)}`}
-        description="A record of this reservation’s status changes"
         maxWidth="lg"
       >
         {isLoadingTimeline ? (

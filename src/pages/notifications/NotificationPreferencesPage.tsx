@@ -70,16 +70,13 @@ export const NotificationPreferencesPage: React.FC = () => {
         <form onSubmit={handleSave} className="app-panel max-w-3xl p-6 sm:p-8 space-y-6">
           <div className="divide-y divide-ink-100">
             {/* Email notification toggle */}
-            <div className="flex items-start justify-between gap-4 pb-6">
+            <div className="flex items-center justify-between gap-4 pb-6">
               <div className="flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-brand-100 text-brand-600 mt-0.5">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="app-section-title text-ink-900">Email notifications</h2>
-                  <p className="app-meta text-ink-600 mt-2">
-                    Receive emails when your reservation is requested, confirmed, cancelled, or declined.
-                  </p>
                 </div>
               </div>
 
@@ -98,16 +95,13 @@ export const NotificationPreferencesPage: React.FC = () => {
             </div>
 
             {/* In-app notification toggle */}
-            <div className="flex items-start justify-between gap-4 pt-6">
+            <div className="flex items-center justify-between gap-4 pt-6">
               <div className="flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-brand-100 text-brand-600 mt-0.5">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="app-section-title text-ink-900">In-app notifications</h2>
-                  <p className="app-meta text-ink-600 mt-2">
-                    See reservation updates in the notification list and navigation bell.
-                  </p>
                 </div>
               </div>
 

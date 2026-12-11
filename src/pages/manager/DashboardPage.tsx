@@ -61,9 +61,6 @@ export const DashboardPage: React.FC = () => {
           <h1 className="app-page-title">
             Restaurant dashboard
           </h1>
-          <p className="app-meta mt-2">
-            See daily reservations, service progress, and seating capacity.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -103,7 +100,6 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Total reservations</p>
                 <p className="app-stat-value text-ink-900 mt-1">{stats.total}</p>
-                <p className="text-sm text-ink-500 mt-0.5">Date: {date}</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6" />
@@ -114,7 +110,6 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Confirmed</p>
                 <p className="app-stat-value text-brand-600 mt-1">{stats.confirmed}</p>
-                <p className="text-sm text-ink-500 mt-0.5">Table assigned</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                 <CheckCircle className="w-6 h-6" />
@@ -125,7 +120,6 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Checked in</p>
                 <p className="app-stat-value text-sky-600 mt-1">{stats.checkedIn}</p>
-                <p className="text-sm text-ink-500 mt-0.5">Guests have arrived</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <UserCheck className="w-6 h-6" />
@@ -136,7 +130,6 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Completed</p>
                 <p className="app-stat-value text-emerald-600 mt-1">{stats.completed}</p>
-                <p className="text-sm text-ink-500 mt-0.5">Meal finished</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
@@ -189,7 +182,7 @@ export const DashboardPage: React.FC = () => {
                 {/* Checked in */}
                 <div>
                   <div className="flex justify-between text-ink-700 mb-1">
-                    <span className="flex items-center gap-1.5 text-sky-600">
+                    <span className="flex items-center gap-1.5 text-sky-700">
                       <UserCheck className="w-3.5 h-3.5" /> Checked in
                     </span>
                     <span>{stats.checkedIn}</span>
@@ -209,7 +202,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex justify-between text-ink-700 mb-1">
-                    <span className="flex items-center gap-1.5 text-emerald-600">
+                    <span className="flex items-center gap-1.5 text-emerald-700">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Completed
                     </span>
                     <span>{stats.completed}</span>

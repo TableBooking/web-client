@@ -2,7 +2,6 @@
 /* Critique: large type, real catalog data, responsive image grids and explicit empty/error states. */
 .home-section { padding-block: 96px; }
 .home-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 40px; margin-bottom: 48px; }
-.home-section-copy { margin-top: 20px; color: var(--site-muted); font-size: 16px; line-height: 1.7; }
 .home-availability { background: var(--site-dark); color: var(--site-paper); }
 .home-availability .site-title { color: var(--site-paper); }
 .home-availability .site-title em { color: rgb(var(--brand-200)); font-style: normal; }
@@ -21,12 +20,12 @@
 .home-spaces-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
 .home-area:hover .home-area-arrow { background: var(--site-purple); color: var(--site-paper); border-color: var(--site-purple); }
 .home-reviews { background: rgb(var(--brand-100)); }
+.home-reviews .site-text-link { color: rgb(var(--brand-700)); }
 .home-review-empty { padding-block: 32px; }
 @media (max-width: 767px) {
   .home-section { padding-block: 64px; }
   .home-section-heading { flex-direction: column; align-items: start; gap: 20px; margin-bottom: 32px; }
   .home-input { font-size: 16px; }
-  .home-section-copy { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-photo-link img, .home-area-arrow, .home-date-shortcut { transition: none; }

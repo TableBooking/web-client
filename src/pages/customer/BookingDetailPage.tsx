@@ -176,7 +176,6 @@ export const BookingDetailPage: React.FC = () => {
             <h1 className="app-page-title">
               Your reservation
             </h1>
-            <p className="app-meta mt-2 break-all">Reference: {booking.bookingId}</p>
           </div>
         </div>
 
@@ -296,7 +295,7 @@ export const BookingDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 text-sm text-ink-700">
+        <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 text-sm text-ink-700">
           {/* Col 1: Date & Time */}
           <div className="space-y-2 min-w-0">
             <span className="app-label block">
@@ -339,18 +338,9 @@ export const BookingDetailPage: React.FC = () => {
             <div className="font-semibold text-ink-900 text-sm">
               {booking.contactPhone ? `Phone: ${booking.contactPhone}` : "No phone number provided"}
             </div>
-            <p className="app-meta break-words">
-              {booking.note || "No additional notes"}
-            </p>
+            {booking.note && <p className="app-meta break-words">{booking.note}</p>}
           </div>
 
-          <div className="space-y-2 min-w-0">
-              <span className="app-label block">
-                Reservation reference
-              </span>
-              <p className="text-sm text-ink-900 break-all">{booking.bookingId}</p>
-              <p className="app-meta">Version {booking.version}</p>
-          </div>
         </div>
 
         <div className="p-6 sm:px-8 border-t border-ink-100 text-sm text-ink-600">
@@ -370,9 +360,6 @@ export const BookingDetailPage: React.FC = () => {
             <h2 className="app-section-title">
               Reservation history
             </h2>
-            <p className="text-sm text-ink-500 mt-0.5">
-              Follow the status of your reservation here. Some updates may take a moment to appear.
-            </p>
           </div>
         </div>
 

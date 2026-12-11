@@ -122,9 +122,6 @@ export const NotificationsPage: React.FC = () => {
           <h1 className="app-page-title">
             Notifications
           </h1>
-          <p className="text-ink-600 mt-3">
-            Keep up with the latest changes to your reservations.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -289,18 +286,14 @@ export const NotificationsPage: React.FC = () => {
         isOpen={isPrefModalOpen}
         onClose={() => setIsPrefModalOpen(false)}
         title="Notification preferences"
-        description="Choose where you receive reservation updates."
       >
         <form onSubmit={handleSavePreferences} className="space-y-5">
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-ink-100 pb-5">
+            <div className="flex items-center justify-between gap-4 border-b border-ink-100 pb-5">
               <div className="flex items-start gap-3">
                 <Bell className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="app-label font-semibold text-ink-900">In-app notifications</p>
-                  <p className="app-meta text-ink-600 mt-2">
-                    Show updates in the navigation bell and notification list.
-                  </p>
                 </div>
               </div>
               <input
@@ -314,14 +307,11 @@ export const NotificationsPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-start justify-between gap-4 pb-2">
+            <div className="flex items-center justify-between gap-4 pb-2">
               <div className="flex items-start gap-3">
                 <Mail className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="app-label font-semibold text-ink-900">Email notifications</p>
-                  <p className="app-meta text-ink-600 mt-2">
-                    Receive emails when your reservation is requested, confirmed, cancelled, or declined.
-                  </p>
                 </div>
               </div>
               <input

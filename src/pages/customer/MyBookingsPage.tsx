@@ -66,9 +66,6 @@ export const MyBookingsPage: React.FC = () => {
           <h1 className="app-page-title">
             My reservations
           </h1>
-          <p className="text-sm text-ink-500 mt-1">
-            Follow your requests, table assignments, and past visits.
-          </p>
         </div>
 
         <Link
@@ -136,9 +133,6 @@ export const MyBookingsPage: React.FC = () => {
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-2">
                       <StateBadge state={b.state} size="md" />
-                      <span className="app-meta">
-                        Version {b.version}
-                      </span>
                     </div>
 
                     <div>
@@ -170,11 +164,7 @@ export const MyBookingsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-ink-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-                    <span className="text-ink-500 truncate max-w-[150px]" title={b.bookingId}>
-                      ID: {b.bookingId.slice(0, 8)}...
-                    </span>
-
+                  <div className="mt-5 pt-4 border-t border-ink-100 flex items-center justify-end text-sm">
                     <Link
                       to={`/bookings/${b.bookingId}`}
                       className="inline-flex items-center gap-2 min-h-11 font-medium text-brand-600 hover:text-brand-700 transition"

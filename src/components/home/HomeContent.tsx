@@ -141,7 +141,7 @@ export function HomeContent() {
       <section id="menu" aria-labelledby="menu-title" className="home-section bg-white">
         <div className="site-container">
           <div className="home-section-heading">
-            <div><h2 id="menu-title" className="site-title">Something worth<br />sitting down for</h2><p className="home-section-copy">A few dishes to look forward to on your next visit.</p></div>
+            <h2 id="menu-title" className="site-title">Something worth<br />sitting down for</h2>
             <Link to="/bookings/new" className="site-text-link">Request a table <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
           <div className="grid gap-7 sm:grid-cols-2 xl:grid-cols-4">
@@ -157,7 +157,7 @@ export function HomeContent() {
 
       <section id="dining-spaces" aria-labelledby="spaces-title" className="home-section">
         <div className="site-container">
-          <div className="home-section-heading"><h2 id="spaces-title" className="site-title">Set the scene<br />for your next meal</h2><p className="home-section-copy max-w-sm">Explore the restaurant’s dining areas before planning your visit.</p></div>
+          <div className="home-section-heading"><h2 id="spaces-title" className="site-title">Set the scene<br />for your next meal</h2></div>
           {catalogLoading ? <LoadingSpinner label="Loading dining areas…" className="py-16" /> : areas.length ? <div className="home-spaces-grid">
             {areas.map(area => <Link key={area.id} to={`/bookings/new?area=${encodeURIComponent(area.id)}`} className="home-area group">
               <div className="home-photo-link"><img src={photo(areaPhoto(area), 1000)} alt={`Illustrative photo for ${area.name}`} width="1000" height="750" loading="lazy" className="aspect-[4/3] w-full object-cover" /></div>
@@ -170,16 +170,16 @@ export function HomeContent() {
 
       <section id="journey" aria-labelledby="journey-title" className="home-section bg-white">
         <div className="site-container">
-          <div className="home-section-heading"><h2 id="journey-title" className="site-title">From your request<br />to your first bite</h2><p className="home-section-copy max-w-sm">Follow each step in your account, from your reservation request to the end of your meal.</p></div>
-          <ol className="home-journey grid gap-6 sm:grid-cols-2 xl:grid-cols-5">{lifecycle.map((state, i) => <li key={state} className="border-t border-ink-200 pt-6"><span className="font-display text-4xl text-brand-300">{String(i + 1).padStart(2, '0')}</span><h3 className="mt-5 font-ui text-base font-semibold text-ink-900">{STATE_CONFIG[state].label}</h3><p className="mt-2 text-sm leading-relaxed text-ink-500">{STATE_CONFIG[state].description}</p></li>)}</ol>
+          <div className="home-section-heading"><h2 id="journey-title" className="site-title">From your request<br />to your first bite</h2></div>
+          <ol className="home-journey grid gap-6 sm:grid-cols-2 xl:grid-cols-5">{lifecycle.map((state, i) => <li key={state} className="border-t border-ink-200 pt-6"><span className="font-display text-4xl text-brand-600">{String(i + 1).padStart(2, '0')}</span><h3 className="mt-5 font-ui text-base font-semibold text-ink-900">{STATE_CONFIG[state].label}</h3><p className="mt-2 text-sm leading-relaxed text-ink-500">{STATE_CONFIG[state].description}</p></li>)}</ol>
           {restaurant?.cancelBeforeMinutes !== undefined && <p className="mt-8 border-t border-ink-200 pt-6 text-sm leading-relaxed text-ink-500">Cancellation requests must be sent at least {restaurant.cancelBeforeMinutes} minutes before your dining time. You can follow the result in your reservation details.</p>}
         </div>
       </section>
 
       <section id="guest-reviews" aria-labelledby="reviews-title" className="home-section home-reviews">
         <div className="site-container grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
-          <div><h2 id="reviews-title" className="site-title">From our<br />guests</h2><p className="home-section-copy max-w-md">Guest feedback, when available, appears here.</p></div>
-          <div className="home-review-empty"><MessageSquareText className="mb-5 h-8 w-8 text-brand-600" strokeWidth={1.5} aria-hidden="true" /><h3 className="font-ui text-lg font-semibold text-ink-900">No guest reviews have been published.</h3><p className="mt-3 text-sm leading-relaxed text-ink-500">You can find your previous visits in your reservation history.</p><Link to="/bookings" className="site-text-link mt-4">View my reservations <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link></div>
+          <h2 id="reviews-title" className="site-title">From our<br />guests</h2>
+          <div className="home-review-empty"><MessageSquareText className="mb-5 h-8 w-8 text-brand-600" strokeWidth={1.5} aria-hidden="true" /><h3 className="font-ui text-lg font-semibold text-ink-900">No guest reviews have been published.</h3><Link to="/bookings" className="site-text-link mt-4">View my reservations <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link></div>
         </div>
       </section>
 

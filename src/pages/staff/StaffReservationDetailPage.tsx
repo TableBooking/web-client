@@ -168,14 +168,6 @@ export const StaffReservationDetailPage: React.FC = () => {
             Back to reservations
           </Link>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="break-all text-sm tabular-nums text-ink-500">
-                Reference: {reservation.bookingId}
-              </span>
-              <span className="text-sm tabular-nums px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-200">
-                v{reservation.version}
-              </span>
-            </div>
             <h1 className="app-page-title">
               Reservation details
             </h1>
@@ -221,18 +213,10 @@ export const StaffReservationDetailPage: React.FC = () => {
                 {reservation.tableIds?.join(", ") || reservation.tableId || "Not assigned"}
               </span>
             </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-ink-500">Version:</span>
-              <span className="tabular-nums font-semibold text-ink-700">v{reservation.version}</span>
-            </div>
           </div>
 
           {/* Action Buttons based on State Machine */}
-          <div className="pt-4 border-t border-ink-100 space-y-2">
-            <span className="app-label text-ink-500 block mb-2">
-              Available actions
-            </span>
-
+          {['REQUESTED', 'CONFIRMED', 'CHECKED_IN', 'SEATED'].includes(reservation.state) && <div className="pt-4 border-t border-ink-100 space-y-2">
             {reservation.state === 'REQUESTED' && (
               <div className="grid grid-cols-1 gap-2">
                 <button
@@ -297,12 +281,7 @@ export const StaffReservationDetailPage: React.FC = () => {
               </button>
             )}
 
-            {['COMPLETED', 'CANCELLED', 'REJECTED', 'NO_SHOW'].includes(reservation.state) && (
-              <p className="text-sm text-ink-500 italic text-center py-2">
-                This reservation is closed ({reservation.state}).
-              </p>
-            )}
-          </div>
+          </div>}
         </div>
 
         {/* Middle Card: Customer Information */}
@@ -313,11 +292,6 @@ export const StaffReservationDetailPage: React.FC = () => {
 
           <div className="space-y-3 text-sm">
             <div>
-              <span className="text-ink-500 block text-sm">Customer ID:</span>
-              <span className="tabular-nums text-ink-800 break-all">{reservation.customerId}</span>
-            </div>
-
-            <div>
               <span className="text-ink-500 block text-sm">Contact email:</span>
               <span className="font-semibold text-ink-900">{reservation.email || '—'}</span>
             </div>
@@ -327,12 +301,12 @@ export const StaffReservationDetailPage: React.FC = () => {
               <span className="font-semibold text-ink-900">{reservation.contactPhone || '—'}</span>
             </div>
 
-            <div>
+            {reservation.note && <div>
               <span className="text-ink-500 block text-sm">Guest notes:</span>
               <p className="text-ink-600 italic mt-0.5 bg-ink-50 p-2.5 rounded-xl border border-ink-100">
-                {reservation.note || "No additional notes."}
+                {reservation.note}
               </p>
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -387,9 +361,6 @@ export const StaffReservationDetailPage: React.FC = () => {
           <h3 className="app-section-title text-ink-900 mt-0.5">
             Reservation history
           </h3>
-          <p className="text-sm text-ink-500 mt-0.5">
-            A chronological record of this reservation’s status changes
-          </p>
         </div>
 
         <TimelineView timeline={timeline} />
@@ -400,7 +371,6 @@ export const StaffReservationDetailPage: React.FC = () => {
         isOpen={Boolean(actionModal)}
         onClose={() => setActionModal(null)}
         title={reservationActionLabel(actionModal)}
-        description={`Update reservation ${reservation.bookingId.slice(0, 8)} (v${reservation.version})`}
       >
         <form onSubmit={handleExecuteAction} className="space-y-4 text-sm text-ink-700">
           {conflictError && (

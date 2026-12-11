@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { operationsApi } from '../../api/operations';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { TableScroll } from '../../components/ui/TableScroll';
+import { LoadError } from '../../components/ui/LoadError';
 import type { StatsSummary } from '../../types';
 import {
   Calendar,
@@ -140,9 +142,6 @@ export const StatisticsPage: React.FC = () => {
           <h1 className="app-page-title">
             Reservation statistics
           </h1>
-          <p className="app-meta mt-2">
-            Review reservation statuses and service performance for the selected date.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -180,9 +179,7 @@ export const StatisticsPage: React.FC = () => {
       {isLoading ? (
         <LoadingSpinner size="lg" label="Loading statistics…" className="py-24" />
       ) : !stats ? (
-        <div className="app-panel text-center py-20">
-          <p className="text-ink-500 text-sm">We couldn’t load statistics. Please try again.</p>
-        </div>
+        <LoadError message="We couldn’t load statistics. Please try again." onRetry={() => fetchStats(true)} />
       ) : (
         <div className="space-y-8">
           {/* Quick Metrics Cards */}
@@ -191,9 +188,6 @@ export const StatisticsPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Total reservations</p>
                 <p className="app-stat-value text-ink-900 mt-1">{stats.total}</p>
-                <p className="text-sm text-ink-500 mt-0.5">
-                  {selectedDate ? `Date: ${selectedDate}` : "All dates"}
-                </p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                 <TrendingUp className="w-6 h-6" />
@@ -204,9 +198,6 @@ export const StatisticsPage: React.FC = () => {
               <div>
                 <p className="app-label text-ink-500">Completed reservations</p>
                 <p className="app-stat-value text-emerald-600 mt-1">{stats.completed}</p>
-                <p className="text-sm text-ink-500 mt-0.5">
-                  {calcPercent(stats.completed)}% of reservations
-                </p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
@@ -216,10 +207,7 @@ export const StatisticsPage: React.FC = () => {
             <div className="app-panel p-6 flex items-center justify-between">
               <div>
                 <p className="app-label text-ink-500">Cancellation rate</p>
-                <p className="app-stat-value text-ink-700 mt-1">{stats.cancelled}</p>
-                <p className="text-sm text-ink-500 mt-0.5">
-                  {calcPercent(stats.cancelled)}% of reservations
-                </p>
+                <p className="app-stat-value text-ink-700 mt-1">{calcPercent(stats.cancelled)}%</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-ink-100 text-ink-600 flex items-center justify-center">
                 <XCircle className="w-6 h-6" />
@@ -229,10 +217,7 @@ export const StatisticsPage: React.FC = () => {
             <div className="app-panel p-6 flex items-center justify-between">
               <div>
                 <p className="app-label text-ink-500">No-show rate</p>
-                <p className="app-stat-value text-rose-600 mt-1">{stats.noShow}</p>
-                <p className="text-sm text-ink-500 mt-0.5">
-                  {calcPercent(stats.noShow)}% of reservations
-                </p>
+                <p className="app-stat-value text-rose-600 mt-1">{calcPercent(stats.noShow)}%</p>
               </div>
               <div className="w-12 h-12 shrink-0 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                 <UserX className="w-6 h-6" />
@@ -244,7 +229,7 @@ export const StatisticsPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Chart Bars (7 cols) */}
             <div className="app-panel lg:col-span-7 p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-ink-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-ink-100">
                 <div className="flex flex-wrap items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-brand-600" />
                   <h3 className="app-section-title text-ink-900">
@@ -260,7 +245,7 @@ export const StatisticsPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="text-sm font-semibold text-ink-600 flex justify-between">
                   <span>All statuses</span>
-                  <span>100%</span>
+                  <span>{stats.total ? '100%' : '0%'}</span>
                 </div>
                 <div className="w-full h-4 bg-ink-100 rounded-full overflow-hidden flex">
                   {statusItems.map((item) => {
@@ -317,8 +302,9 @@ export const StatisticsPage: React.FC = () => {
                   <h3 className="app-section-title text-ink-900">Status breakdown</h3>
                 </div>
 
-                <div className="overflow-x-auto mt-4">
-                  <table className="app-table w-full text-left text-sm">
+                <div className="mt-4">
+                  <TableScroll label="Reservation status breakdown">
+                    <table className="app-table app-table-statistics text-left">
                     <thead>
                       <tr className="border-b border-ink-100 text-ink-500 font-semibold text-sm">
                         <th className="pb-2">Status</th>
@@ -329,9 +315,11 @@ export const StatisticsPage: React.FC = () => {
                     <tbody className="divide-y divide-ink-100 font-medium">
                       {statusItems.map((item) => (
                         <tr key={item.key} className="hover:bg-ink-50/50">
-                          <td className="py-2.5 flex items-center gap-2">
-                            <span className={`w-2.5 h-2.5 rounded-full ${item.color}`} />
-                            <span className="font-medium text-ink-700">{item.label}</span>
+                          <td className="py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className={`w-2.5 h-2.5 shrink-0 rounded-full ${item.color}`} />
+                              <span className="font-medium text-ink-700">{item.label}</span>
+                            </div>
                           </td>
                           <td className="py-2.5 text-right tabular-nums font-semibold text-ink-900">
                             {item.count}
@@ -344,19 +332,14 @@ export const StatisticsPage: React.FC = () => {
                       <tr className="border-t-2 border-ink-200 font-semibold text-ink-900">
                         <td className="py-3">Total</td>
                         <td className="py-3 text-right tabular-nums">{stats.total}</td>
-                        <td className="py-3 text-right tabular-nums">100%</td>
+                        <td className="py-3 text-right tabular-nums">{stats.total ? '100%' : '0%'}</td>
                       </tr>
                     </tbody>
-                  </table>
+                    </table>
+                  </TableScroll>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-ink-100 text-sm text-ink-700 space-y-1">
-                <span className="font-semibold text-brand-800 block">About these statistics</span>
-                <p className="text-sm leading-relaxed text-ink-600">
-                  Statistics reflect reservation records for the selected date. Refresh to see the latest totals.
-                </p>
-              </div>
             </div>
           </div>
         </div>

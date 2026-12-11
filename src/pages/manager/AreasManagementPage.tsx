@@ -4,12 +4,15 @@ import { operationsApi } from '../../api/operations';
 import { toast } from '../../stores/toastStore';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Modal } from '../../components/ui/Modal';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadError } from '../../components/ui/LoadError';
 import type { Area } from '../../types';
 import { Plus, Edit2, Grid3X3 } from 'lucide-react';
 
 export const AreasManagementPage: React.FC = () => {
   const [areas, setAreas] = useState<Area[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Add Area Modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -25,11 +28,12 @@ export const AreasManagementPage: React.FC = () => {
 
   const fetchAreas = async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const data = await operationsApi.getAreas();
       setAreas(data);
     } catch {
-      setAreas([]);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -99,9 +103,6 @@ export const AreasManagementPage: React.FC = () => {
           <h1 className="app-page-title">
             Dining areas
           </h1>
-          <p className="app-meta mt-2">
-            Manage the restaurant’s dining rooms, garden, and private areas.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -124,18 +125,20 @@ export const AreasManagementPage: React.FC = () => {
 
       {isLoading ? (
         <LoadingSpinner size="lg" label="Loading dining areas…" className="py-20" />
+      ) : loadError ? (
+        <LoadError message="We couldn’t load dining areas. Please try again." onRetry={fetchAreas} />
+      ) : areas.length === 0 ? (
+        <EmptyState icon={Grid3X3} title="No dining areas" description="Add a dining area before organising your tables." />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="app-catalog-grid">
           {areas.map((area) => (
             <div
               key={area.id}
               className="app-panel p-6 hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="tabular-nums text-sm font-semibold px-2.5 py-1 rounded-lg bg-ink-100 text-ink-800">
-                    ID: {area.id}
-                  </span>
+                <div className="app-catalog-header">
+                  <h3 className="app-section-title text-ink-900">{area.name}</h3>
                   <span
                     className={`inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full ${
                       area.active
@@ -147,10 +150,6 @@ export const AreasManagementPage: React.FC = () => {
                   </span>
                 </div>
 
-                <h3 className="app-section-title text-ink-900">{area.name}</h3>
-                <p className="text-sm text-ink-500 mt-1">
-                  Available for lunch and dinner service.
-                </p>
               </div>
 
               <div className="mt-6 pt-3 border-t border-ink-100 flex items-center justify-end">

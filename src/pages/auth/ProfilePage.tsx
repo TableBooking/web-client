@@ -66,9 +66,6 @@ export const ProfilePage: React.FC = () => {
     <div className="site-container app-content space-y-8">
       <div className="app-page-header">
         <h1 className="app-page-title">Your account</h1>
-        <p className="text-sm text-ink-500 mt-1">
-          Manage your contact details and account security.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -91,17 +88,11 @@ export const ProfilePage: React.FC = () => {
 
           <div className="w-full flex items-center justify-between text-sm">
             <span className="text-ink-500">Status</span>
-            <span className="font-semibold text-emerald-600 flex items-center gap-1">
+            <span className="font-semibold text-emerald-700 flex items-center gap-1">
               Active
             </span>
           </div>
 
-          <div className="w-full flex items-center justify-between text-sm text-ink-500 truncate">
-            <span>User ID:</span>
-            <span className="truncate max-w-[120px]" title={user?.id}>
-              {user?.id}
-            </span>
-          </div>
         </div>
 
         {/* Right side: Forms */}
