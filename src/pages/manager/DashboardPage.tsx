@@ -1,4 +1,5 @@
 import { formatGuests } from '../../utils/format.ts';
+import { restaurantDate } from '../../utils/date.ts';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { operationsApi } from '../../api/operations';
@@ -20,8 +21,7 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const today = new Date().toISOString().split('T')[0];
-  const [date, setDate] = useState<string>(today);
+  const [date, setDate] = useState<string>(() => restaurantDate());
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [tables, setTables] = useState<Table[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);

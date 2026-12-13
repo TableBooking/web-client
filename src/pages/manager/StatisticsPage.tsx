@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { restaurantDate } from '../../utils/date.ts';
 import { operationsApi } from '../../api/operations';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { TableScroll } from '../../components/ui/TableScroll';
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export const StatisticsPage: React.FC = () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = restaurantDate();
   const [selectedDate, setSelectedDate] = useState<string>(today);
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);

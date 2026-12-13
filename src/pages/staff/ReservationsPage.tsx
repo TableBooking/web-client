@@ -1,4 +1,5 @@
 import { formatGuests, reservationActionLabel } from '../../utils/format.ts';
+import { restaurantDate } from '../../utils/date.ts';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ReservationTablePlan, type DiningCatalog } from '../../components/staff/ReservationTablePlan';
@@ -34,7 +35,7 @@ import {
 } from 'lucide-react';
 
 export const ReservationsPage: React.FC = () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = restaurantDate();
 
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();

@@ -1,4 +1,5 @@
 import { formatGuests } from '../../utils/format.ts';
+import { restaurantDate } from '../../utils/date.ts';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { bookingApi } from '../../api/booking';
@@ -33,11 +34,7 @@ export const CreateBookingPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuthStore();
 
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const defaultDate = tomorrow.toISOString().split('T')[0];
-
-  const [date, setDate] = useState<string>(searchParams.get('date') || defaultDate);
+  const [date, setDate] = useState<string>(() => searchParams.get('date') || restaurantDate(1));
   const [slotCode, setSlotCode] = useState<string>(searchParams.get('slotCode') || 'dinner');
   const [partySize, setPartySize] = useState<number>(
     Number(searchParams.get('partySize')) || 4
@@ -145,9 +142,7 @@ export const CreateBookingPage: React.FC = () => {
   useEffect(() => { setIdempotencyKey(generateIdempotencyKey()); }, [date, slotCode, partySize, contactPhone, note, selectedTags, selectedTableIds]);
 
   const handleDateShortcut = (daysAhead: number) => {
-    const target = new Date();
-    target.setDate(target.getDate() + daysAhead);
-    setDate(target.toISOString().split('T')[0]);
+    setDate(restaurantDate(daysAhead));
   };
 
   const toggleTag = (tag: string) => {
@@ -304,7 +299,7 @@ export const CreateBookingPage: React.FC = () => {
                 id="booking-date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                min={new Date().toISOString().split('T')[0]}
+                min={restaurantDate()}
                 required
                 className="app-input pl-11 pr-4"
               />
